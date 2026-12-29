@@ -78,6 +78,12 @@ function updateGiftAidDisplay(gravityform, donation, giftAidAmount) {
   if (!(spanTotalGift instanceof HTMLSpanElement)) {
     return;
   }
+  const isUnchanged =
+    Number(spanTotal.textContent) === Number(donation) &&
+    Number(spanTotalGift.textContent) === Number(giftAidAmount);
+  if (isUnchanged) {
+    return;
+  }
   spanTotal.innerHTML = donation;
   spanTotalGift.innerHTML = giftAidAmount;
 }

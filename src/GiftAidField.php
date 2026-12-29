@@ -68,6 +68,7 @@ class GiftAidField extends GF_Field
         $is_form_editor = $this->is_form_editor();
         $giftaidImage = plugins_url('public/img/giftaid.svg', __DIR__);
         $selectedPriceField = $this->selectedPriceField ?? '';
+        $descriptionId = "gfield_description_{$this->formId}_{$id}";
 
         ob_start();
         ?>
@@ -88,7 +89,7 @@ class GiftAidField extends GF_Field
                 >
             </div>
 
-            <div class="description text-primary font-medium text-xl mb-2">
+            <div class="description text-primary font-medium text-xl mb-2" aria-live="polite" aria-atomic="true">
                 <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <?php echo wpautop(wp_kses_post($this->get_calculated_gift())); ?>
             </div>
@@ -103,6 +104,12 @@ class GiftAidField extends GF_Field
                                 name="input_<?php echo esc_attr($id); ?>"
                                 type="checkbox"
                                 value="Yes"
+                                <?php if ($this->isRequired) : ?>
+                                    aria-required="true"
+                                <?php endif; ?>
+                                aria-invalid="<?php echo $this->failed_validation ? 'true' : 'false'; ?>"
+                                <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                <?php echo $this->get_aria_describedby(); ?>
                                 <?php if (! $is_form_editor) : ?>
                                     <?php checked('Yes', $value); ?>
                                 <?php endif; ?>
@@ -115,7 +122,11 @@ class GiftAidField extends GF_Field
                 </div>
             </div>
 
-            <div class="details-description"><?php echo wp_kses_post($this->description); ?></div>
+            <?php if (!empty($this->description)) : ?>
+                <div class="details-description" id="<?php echo esc_attr($descriptionId); ?>">
+                    <?php echo wp_kses_post($this->description); ?>
+                </div>
+            <?php endif; ?>
         </div>
         <?php
 
@@ -146,7 +157,23 @@ class GiftAidField extends GF_Field
             );
         }
 
-        return '{FIELD}';
+        $validation_message = $this->getValidationMessage((int) $form_id);
+        $is_validation_above = 'above' === ($form['validationPlacement'] ?? '');
+
+        return $is_validation_above ? "{$validation_message}{FIELD}" : "{FIELD}{$validation_message}";
+    }
+
+    private function getValidationMessage(int $form_id): string
+    {
+        if (!$this->failed_validation || empty($this->validation_message)) {
+            return '';
+        }
+
+        return sprintf(
+            '<div id="%s" class="gfield_description validation_message gfield_validation_message">%s</div>',
+            esc_attr("validation_message_{$form_id}_{$this->id}"),
+            wp_kses_post($this->validation_message),
+        );
     }
 
     public function get_calculated_gift(): string
