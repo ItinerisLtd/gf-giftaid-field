@@ -79,7 +79,13 @@ class GiftAidField extends GF_Field
         >
 
             <div class="giftaid-logo mb-2">
-                <img src="<?php echo esc_url($giftaidImage); ?>" alt="GiftAid logo">
+                <img
+                    src="<?php echo esc_url($giftaidImage); ?>"
+                    alt="GiftAid logo"
+                    width="171"
+                    height="60"
+                    loading="lazy"
+                >
             </div>
 
             <div class="description text-primary font-medium text-xl mb-2">
