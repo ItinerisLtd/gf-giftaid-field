@@ -13,6 +13,7 @@
 - [Minimum Requirements](#minimum-requirements)
 - [Installation](#installation)
 - [Credits](#credits)
+- [Releasing](#releasing)
 - [License](#license)
 
 <!-- END doctoc generated TOC please keep comment here to allow auto update -->
@@ -35,6 +36,15 @@ composer require itinerisltd/gf-giftaid-field
 [Gift Aid Field](https://github.com/ItinerisLtd/gf-giftaid-field) is a [Itineris Limited](https://www.itineris.co.uk/) project created by Igor Tkachenko.
 
 Full list of contributors can be found [here](https://github.com/ItinerisLtd/gf-giftaid-field/graphs/contributors).
+
+## Releasing
+
+Releases are managed by [release-please](https://github.com/googleapis/release-please), so never push tags by hand.
+
+- Pull requests are squash merged, and each title becomes one changelog line. Titles must follow `type(scope): description`, for example `fix(field): save the declaration between pages`.
+- `fix` releases a patch version and `feat` a minor version. Mark a breaking change with `!`, for example `feat(field)!: rename the wrapper class`.
+- `test`, `ci`, `chore`, `style` and `build` changes are left out of the changelog and do not start a release.
+- Merging the `chore(release): x.y.z` pull request updates the changelog and version strings, creates the tag and publishes the GitHub release. Packagist picks up the tag.
 
 ## License
 
