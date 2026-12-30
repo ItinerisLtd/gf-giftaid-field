@@ -82,7 +82,7 @@ function fillPriceFieldSetting([field]) {
   );
 
   // Settings saved before 2.0.0 have the format 'field_<form_id>_<field_id>'.
-  const savedValue = field.selectedPriceField || '';
+  const savedValue = String(field.selectedPriceField || '');
   const priceFieldId = savedValue.split('_').pop();
   dropdown.value = priceFieldId;
   if (dropdown.selectedIndex >= 0) {

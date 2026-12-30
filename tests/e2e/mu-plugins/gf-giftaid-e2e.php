@@ -189,7 +189,7 @@ function formFields(): array
         'editorOtherType' => [
             $donation,
             ['id' => 2, 'type' => 'text', 'label' => 'Name'],
-            giftAid(['selectedPriceField' => '2']),
+            giftAid(['selectedPriceField' => 2]),
         ],
         'editorDescription' => [$donation, giftAid(['description' => 'Gift Aid is reclaimed from your tax.'])],
     ];
