@@ -19,6 +19,7 @@ function initGiftAid(_, form_id) {
     function (elem) {
       if (
         !(elem instanceof HTMLInputElement) ||
+        !gravityForm.contains(elem) ||
         !elem.closest(totalSelector) ||
         !elem.value
       ) {
