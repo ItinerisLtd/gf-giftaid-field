@@ -91,6 +91,8 @@ class GiftAidField extends GF_Field
         $selectedPriceField = $this->selectedPriceField ?? '';
         $isDescriptionAbove = $this->is_description_above($form);
         $logoId = "giftaid_logo_{$this->formId}_{$id}";
+        $checkboxId = "gift-check-{$this->formId}-{$id}";
+        $wrapperId = $this->get_first_input_id($form);
 
         ob_start();
         ?>
@@ -125,11 +127,11 @@ class GiftAidField extends GF_Field
 
             <div class="gift-box-form-wrapper">
                 <div class="ginput_container ginput_container_checkbox">
-                    <div class="gfield_checkbox" id="input_<?php echo esc_attr($id); ?>">
+                    <div class="gfield_checkbox" id="<?php echo esc_attr($wrapperId); ?>">
                         <div class="gchoice gchoice_<?php echo esc_attr($id); ?>">
                             <input
                                 class="gfield-choice-input"
-                                id="gift-check-<?php echo esc_attr($id); ?>"
+                                id="<?php echo esc_attr($checkboxId); ?>"
                                 name="input_<?php echo esc_attr($id); ?>"
                                 type="checkbox"
                                 value="Yes"
@@ -143,7 +145,7 @@ class GiftAidField extends GF_Field
                                     <?php checked('Yes', $value); ?>
                                 <?php endif; ?>
                             >
-                            <label for="gift-check-<?php echo esc_attr($id); ?>">
+                            <label for="<?php echo esc_attr($checkboxId); ?>">
                                 <?php echo wp_kses_post($this->getCheckboxLabel()); ?>
                                 <?php if ($this->isRequired) : ?>
                                     <?php echo wp_kses_post($this->get_required_indicator()); ?>
