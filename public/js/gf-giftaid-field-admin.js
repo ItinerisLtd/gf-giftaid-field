@@ -7,29 +7,54 @@ function SetDefaultValues_gift_aid(field) {
 }
 
 /**
- * Hides the label visibility control for Gift Aid fields, as the logo replaces the label.
- * The description placement control in the same setting stays available.
- * Gravity Forms only offers it when labels are top aligned, so otherwise the whole setting is hidden.
- * @param {Event} _ The jQuery event.
- * @param {{type: string, labelPlacement: string}} field The selected field.
- * @param {{labelPlacement: string}} form The current form.
+ * Adapts the label placement setting for Gift Aid fields.
+ * The logo replaces the label, so the label visibility control is hidden.
+ * The description is below the checkbox unless the field says otherwise, so the form setting option is hidden.
+ * Gravity Forms only offers description placement when labels are top aligned, so otherwise the whole setting is hidden.
+ * @param {Array} settings The selected field, followed by the current form.
  * @returns {void}
  */
-function toggleLabelVisibilityControl(_, field, form) {
+function adaptLabelPlacementSetting([field, form]) {
+  const setting = document.querySelector('.label_placement_setting');
+  const descriptionPlacement = document.getElementById(
+    'field_description_placement',
+  );
+  if (
+    !(setting instanceof HTMLElement) ||
+    !(descriptionPlacement instanceof HTMLSelectElement)
+  ) {
+    return;
+  }
+
   const isGiftAid = 'gift_aid' === field.type;
+
+  setting
+    .querySelectorAll(
+      'label[for="field_label_placement"], #field_label_placement',
+    )
+    .forEach((element) => {
+      element.style.display = isGiftAid ? 'none' : '';
+    });
+  descriptionPlacement
+    .querySelectorAll('option[value=""]')
+    .forEach((option) => {
+      option.hidden = isGiftAid;
+      option.disabled = isGiftAid;
+    });
+
+  if (!isGiftAid) {
+    return;
+  }
+
+  descriptionPlacement.value = field.descriptionPlacement || 'below';
+
   const labelPlacement = field.labelPlacement || form.labelPlacement;
-
-  window
-    .jQuery('label[for="field_label_placement"], #field_label_placement')
-    .toggle(!isGiftAid);
-
-  if (isGiftAid && ['left_label', 'right_label'].includes(labelPlacement)) {
-    window.jQuery('.label_placement_setting').hide();
+  if (['left_label', 'right_label'].includes(labelPlacement)) {
+    setting.style.display = 'none';
   }
 }
 
-if (window.jQuery) {
-  window
-    .jQuery(document)
-    .on('gform_load_field_settings', toggleLabelVisibilityControl);
-}
+window.gform.addAction(
+  'gform_post_load_field_settings',
+  adaptLabelPlacementSetting,
+);

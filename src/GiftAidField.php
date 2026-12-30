@@ -66,6 +66,17 @@ class GiftAidField extends GF_Field
     }
 
     /**
+     * The description is below the checkbox unless the field itself says otherwise.
+     * The form setting is ignored, as Gravity Forms treats an unsaved one as "above".
+     *
+     * @param array $form
+     */
+    public function is_description_above($form): bool
+    {
+        return 'above' === $this->descriptionPlacement && parent::is_description_above($form);
+    }
+
+    /**
      * @param array        $form
      * @param string|array $value
      * @param ?array       $entry

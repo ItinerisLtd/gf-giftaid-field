@@ -28,7 +28,11 @@
 }
 
 .gf-giftaid-field > .gift-box-form-wrapper {
-  margin-block: var(--gf-giftaid-spacing, 1.5rem);
+  margin-top: var(--gf-giftaid-spacing, 1.5rem);
+}
+
+.gf-giftaid-field > .gift-box-form-wrapper:not(:last-child) {
+  margin-bottom: var(--gf-giftaid-spacing, 1.5rem);
   padding-bottom: var(--gf-giftaid-spacing, 1.5rem);
   border-bottom: 1px solid var(--gf-giftaid-border-color, #e5e7eb);
 }
