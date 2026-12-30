@@ -6,7 +6,7 @@
 
 # Export white-listed production code only.
 /*.php          -export-ignore
-/LICENSE        -export-ignore
+/LICENSE.md     -export-ignore
 /README.md      -export-ignore
 /composer.json  -export-ignore
 /composer.lock  -export-ignore
