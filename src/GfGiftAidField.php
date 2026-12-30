@@ -74,8 +74,6 @@ class GfGiftAidField
     {
         ?>
         <script type='text/javascript'>
-            //adding setting to fields of type "text"
-            fieldSettings.text += ', .selected_price_field_setting';
             // Update the field settings when the field is loaded in the form editor
             jQuery(document).on('gform_load_field_settings', function(event, field, form) {
                 if (!field || !field.type || 'gift_aid' !== field.type) {
