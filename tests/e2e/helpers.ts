@@ -144,13 +144,20 @@ export async function editGiftAidField(
   page: Page,
   name: string,
 ): Promise<void> {
-  await page.goto(`/wp-admin/admin.php?page=gf_edit_forms&id=${formIds[name]}`);
+  await openFormEditor(page, name);
   await selectGiftAidField(page);
+}
+
+/**
+ * Opens a form in the form editor.
+ */
+export async function openFormEditor(page: Page, name: string): Promise<void> {
+  await page.goto(`/wp-admin/admin.php?page=gf_edit_forms&id=${formIds[name]}`);
 }
 
 /**
  * Selects the Gift Aid field of the form that is open in the form editor.
  */
 export async function selectGiftAidField(page: Page): Promise<void> {
-  await page.getByRole('img', {name: 'Gift Aid'}).click();
+  await page.getByText('With Gift Aid, your donation').click();
 }

@@ -9,15 +9,21 @@ use WP_CLI;
 use WP_Error;
 
 use function array_combine;
+use function array_fill_keys;
 use function array_keys;
 use function array_map;
 use function defined;
+use function filter_has_var;
 use function implode;
+use function in_array;
+use function str_repeat;
 
 const PRICE_FIELD_ID = 1;
 // Different from the first form, so that a script reading the settings of the wrong form shows the wrong amount.
 const SECOND_FORM_PRICE_FIELD_ID = 2;
 const GIFT_AID_FIELD_ID = 9;
+// The Gravity Forms themes, which are also the names of the pages that use them.
+const THEMES = ['orbital', 'gravity-theme'];
 
 /**
  * @param array<string, mixed> $settings
@@ -166,6 +172,15 @@ function formFields(): array
         ],
         'oldSetting' => [product(2, 'Raffle', 'price'), $donation, giftAid(['selectedPriceField' => 'field_999999_1'])],
         'entry' => [$donation, giftAid()],
+        'entryEdit' => [$donation, giftAid()],
+        'styling' => [$donation, giftAid(['description' => 'Gift Aid is reclaimed from your tax.'])],
+        'longText' => [
+            $donation,
+            giftAid([
+                'checkboxLabel' => str_repeat('I am a UK taxpayer and would like the charity to reclaim tax. ', 5),
+                'isRequired' => true,
+            ]),
+        ],
         'editorPriceField' => [
             $donation,
             ['id' => 2, 'type' => 'text', 'label' => 'Name'],
@@ -191,6 +206,13 @@ function formFields(): array
             ['id' => 2, 'type' => 'text', 'label' => 'Name'],
             giftAid(['selectedPriceField' => 2]),
         ],
+        'editorNewField' => [$donation],
+        'editorRequired' => [$donation, giftAid()],
+        'editorHiddenLabel' => [
+            $donation,
+            ['id' => 2, 'type' => 'text', 'label' => 'Name', 'labelPlacement' => 'hidden_label'],
+            giftAid(),
+        ],
         'editorDescription' => [$donation, giftAid(['description' => 'Gift Aid is reclaimed from your tax.'])],
     ];
 }
@@ -215,6 +237,8 @@ function pageForms(): array
         'twoForms' => ['first', 'second'],
         'oldSetting' => ['oldSetting'],
         'entry' => ['entry'],
+        'entryEdit' => ['entryEdit'],
+        ...array_fill_keys(THEMES, ['styling', 'longText']),
     ];
 }
 
@@ -261,8 +285,9 @@ function createForm(string $name, array $fields): int
 function createPage(string $name, array $formIds): string
 {
     $ajax = 'ajax' === $name ? 'true' : 'false';
+    $theme = in_array($name, THEMES, true) ? " theme=\"{$name}\"" : '';
     $shortcodes = array_map(
-        static fn (int $formId): string => "[gravityform id=\"{$formId}\" title=\"false\" ajax=\"{$ajax}\"]",
+        static fn (int $formId): string => "[gravityform id=\"{$formId}\" title=\"false\" ajax=\"{$ajax}\"{$theme}]",
         $formIds,
     );
     $pageId = idOrFail(wp_insert_post([
@@ -302,6 +327,12 @@ function createFixture(): void
         'paths' => array_combine(array_keys($pages), $paths),
     ]));
 }
+
+// Many sites turn off the Gravity Forms stylesheets. Adding "?disable_css" to a page does the same.
+add_filter(
+    'gform_disable_css',
+    static fn (mixed $isDisabled): bool => $isDisabled || filter_has_var(INPUT_GET, 'disable_css'),
+);
 
 if (defined('WP_CLI') && WP_CLI) {
     WP_CLI::add_command('gf-giftaid-e2e create-fixture', createFixture(...));

@@ -16,10 +16,12 @@ use RuntimeException;
 use WP_Error;
 
 use function array_filter;
+use function array_find_key;
 use function array_map;
 use function array_merge;
 use function array_values;
 use function explode;
+use function implode;
 use function ob_get_clean;
 use function ob_start;
 use function preg_replace;
@@ -41,6 +43,10 @@ const ACCEPTED_VALUE = 'Yes';
  * This must not change with ACCEPTED_VALUE, as these records have to stay readable.
  */
 const EXISTING_ACCEPTED_VALUE = 'Yes';
+
+const LONG_DECLARATION = 'I am a UK taxpayer and want the charity to treat this donation, and any I make from today, as '
+    . 'Gift Aid donations. I understand that if I pay less Income Tax or Capital Gains Tax than the amount of Gift Aid '
+    . 'claimed on all my donations in that tax year, it is my responsibility to pay any difference.';
 
 /**
  * Creates a form with a donation field, and returns its ID.
@@ -90,6 +96,44 @@ function renderForm(int $formId): HTMLDocument
     return parseHtml((string) GFFormDisplay::get_form($formId));
 }
 
+/**
+ * Renders the Gift Aid field as the form editor shows it.
+ */
+function renderFormEditorField(int $formId): HTMLDocument
+{
+    $_GET = ['page' => 'gf_edit_forms', 'id' => (string) $formId];
+    $form = GFAPI::get_form($formId);
+
+    return parseHtml((string) GFFormDisplay::get_field(GFAPI::get_field($form, GIFT_AID_FIELD_ID), '', true, $form));
+}
+
+/**
+ * Renders the screen where an administrator edits an entry.
+ *
+ * @param array<string, mixed> $entry
+ */
+function renderEntryEditor(int $formId, array $entry): HTMLDocument
+{
+    $_GET = ['page' => 'gf_entries', 'view' => 'entry', 'screen_mode' => 'edit', 'id' => (string) $formId];
+
+    return captureHtml(static fn () => GFEntryDetail::lead_detail_edit(GFAPI::get_form($formId), $entry));
+}
+
+/**
+ * Finds the inputs that Gravity Forms' conditional logic script reads for the Gift Aid field.
+ *
+ * @return array<int, Element>
+ */
+function conditionalLogicInputs(HTMLDocument $document, int $formId): array
+{
+    $fieldId = GIFT_AID_FIELD_ID;
+    $suffix = "{$formId}_{$fieldId}";
+
+    return [...$document->querySelectorAll(
+        "input[id='input_{$suffix}'], input[id^='input_{$suffix}_'], input[id^='choice_{$suffix}_']",
+    )];
+}
+
 function findElement(HTMLDocument $document, string $selector): Element
 {
     return $document->querySelector($selector) ?? throw new RuntimeException("No element matches {$selector}.");
@@ -100,6 +144,30 @@ function giftAidCheckbox(HTMLDocument $document): Element
     $fieldId = GIFT_AID_FIELD_ID;
 
     return findElement($document, "input[type='checkbox'][name='input_{$fieldId}']");
+}
+
+/**
+ * Lists the parts of the Gift Aid field in the order that they appear in the page.
+ *
+ * @return array<int, string>
+ */
+function giftAidOrder(HTMLDocument $document): array
+{
+    $parts = [
+        'logo' => '.gfield_gift_aid_logo',
+        'donation' => '.gfield_gift_aid_summary',
+        'description' => '.gfield_description',
+        'checkbox' => 'input[type="checkbox"]',
+    ];
+    $selectors = implode(', ', $parts);
+
+    return array_map(
+        static fn (Element $element): string => (string) array_find_key(
+            $parts,
+            static fn (string $selector): bool => $element->matches($selector),
+        ),
+        [...findElement($document, '.gfield--type-gift_aid')->querySelectorAll($selectors)],
+    );
 }
 
 function textOf(Element $element): string

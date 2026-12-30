@@ -34,6 +34,7 @@ abstract class TestCase extends MantleTestCase
 
     protected function tearDown(): void
     {
+        $_GET = [];
         $_POST = [];
         GFFormDisplay::$submission = [];
 

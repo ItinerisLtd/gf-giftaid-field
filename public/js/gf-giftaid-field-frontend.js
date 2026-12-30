@@ -61,7 +61,9 @@ function scheduleTotal(formId) {
  */
 function showTotal(formId) {
   const gravityForm = document.getElementById(`gform_wrapper_${formId}`);
-  const giftAidComponent = gravityForm?.querySelector('.gift-box-wrapper');
+  const giftAidComponent = gravityForm?.querySelector(
+    '.ginput_container_gift_aid',
+  );
   if (!(giftAidComponent instanceof HTMLElement) || !window.gform.products) {
     return;
   }

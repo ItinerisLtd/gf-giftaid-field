@@ -1,43 +1,127 @@
-.gift-box-wrapper.gf-giftaid-field {
-  padding: var(--gf-giftaid-padding, 1.875rem);
-  border-bottom-right-radius: var(--gf-giftaid-radius, 1rem);
-  background-color: var(--gf-giftaid-background, #f9fafb);
-  color: var(--gf-giftaid-color, #1f2937);
+/*
+ * Many sites turn off the Gravity Forms stylesheets, so the field also has to look right without them.
+ * These rules have a low specificity, so that the Gravity Forms themes and form editor override them.
+ */
+fieldset:where(.gfield--type-gift_aid) {
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
 }
 
-.gf-giftaid-field > .giftaid-logo,
-.gf-giftaid-field > .description {
+/* The name of the field, for screen readers only. */
+.gfield--type-gift_aid > :where(.gfield_label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Lines the checkbox up with the first line of long text. */
+:where(.gfield--type-gift_aid .gchoice) {
+  display: flex;
+  column-gap: 0.25rem;
+  align-items: baseline;
+}
+
+:where(.gfield--type-gift_aid .validation_message) {
+  margin-top: var(--gf-giftaid-gap, 0.5rem);
+}
+
+:where(.validation_above .gfield--type-gift_aid .validation_message) {
   margin-bottom: var(--gf-giftaid-gap, 0.5rem);
 }
 
-.gf-giftaid-field > .giftaid-logo img {
-  display: block;
-  max-width: 100%;
-  height: auto;
+/* The 2.5 theme removes the padding and background of every fieldset, so it needs one more class. */
+.gform_fields .gfield--type-gift_aid,
+.gravity-theme .gform_fields .gfield--type-gift_aid {
+  padding: var(--gf-giftaid-padding, 1.875rem);
+  background-color: var(--gf-giftaid-background, #f9fafb);
 }
 
-.gf-giftaid-field > .description {
-  color: var(--gf-giftaid-summary-color, inherit);
-  font-size: var(--gf-giftaid-summary-size, 1.25rem);
-  font-weight: var(--gf-giftaid-summary-weight, 500);
-  line-height: 1.4;
+.gform_fields .gfield--type-gift_aid {
+  border-bottom-right-radius: var(--gf-giftaid-radius, 1rem);
+  color: var(--gf-giftaid-color, #1f2937);
 }
 
-.gf-giftaid-field > .description > p {
-  margin: 0;
-}
+.gfield--type-gift_aid {
+  /* Forms with labels on the left or right leave space for the label, which is hidden here. */
+  .ginput_container,
+  .gfield_description {
+    float: none !important;
+    width: 100% !important;
+  }
 
-.gf-giftaid-field > .gift-box-form-wrapper {
-  margin-top: var(--gf-giftaid-spacing, 1.5rem);
-}
+  /* The checkbox text shows this already. */
+  .gfield_label .gfield_required {
+    display: none !important;
+  }
 
-.gf-giftaid-field > :where(.details-description) + .gift-box-form-wrapper {
-  padding-top: var(--gf-giftaid-spacing, 1.5rem);
-  border-top: 1px solid var(--gf-giftaid-border-color, #e5e7eb);
-}
+  .gfield_gift_aid_logo {
+    margin-bottom: var(--gf-giftaid-gap, 0.5rem);
+  }
 
-.gf-giftaid-field > .gift-box-form-wrapper:where(:not(:last-child)) {
-  margin-bottom: var(--gf-giftaid-spacing, 1.5rem);
-  padding-bottom: var(--gf-giftaid-spacing, 1.5rem);
-  border-bottom: 1px solid var(--gf-giftaid-border-color, #e5e7eb);
+  .gfield_gift_aid_logo img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .gfield_gift_aid_summary p {
+    margin: 0;
+    color: var(--gf-giftaid-summary-color, inherit);
+    font-size: var(--gf-giftaid-summary-size, 1.25rem);
+    font-weight: var(--gf-giftaid-summary-weight, 500);
+    line-height: 1.4;
+  }
+
+  .gfield_gift_aid_choice {
+    margin-top: var(--gf-giftaid-spacing, 1.5rem);
+  }
+
+  :where(.gfield_description) + .gfield_gift_aid_choice {
+    padding-top: var(--gf-giftaid-spacing, 1.5rem);
+    border-top: 1px solid var(--gf-giftaid-border-color, #e5e7eb);
+  }
+
+  /*
+   * The description is often the declaration that donors agree to, so it is as large as the surrounding text.
+   * These selectors have the classes needed to override the Gravity Forms themes.
+   */
+  .gform_wrapper & .gfield_description:not(.validation_message) {
+    color: inherit;
+    font-size: inherit;
+    line-height: 1.5;
+  }
+
+  .gform_wrapper .gfield& .gfield_description:not(.validation_message) {
+    margin: var(--gf-giftaid-gap, 0.5rem) 0 0;
+    padding: 0;
+  }
+
+  .gform_wrapper
+    .gfield&
+    :where(.ginput_container)
+    + .gfield_description:not(.validation_message) {
+    margin-top: var(--gf-giftaid-spacing, 1.5rem);
+    padding-top: var(--gf-giftaid-spacing, 1.5rem);
+    border-top: 1px solid var(--gf-giftaid-border-color, #e5e7eb);
+  }
+
+  .gform-theme--framework & .gfield_gift_aid_label {
+    color: inherit;
+    font-size: inherit;
+    line-height: 1.5;
+  }
+
+  /* Keeps the black logo visible on a dark high contrast background. */
+  @media (forced-colors: active) {
+    .gfield_gift_aid_logo img {
+      background-color: #fff;
+      forced-color-adjust: none;
+    }
+  }
 }
