@@ -16,7 +16,7 @@
   <!-- Use Itineris WP Coding Standards -->
   <rule ref="Itineris" />
 
-  <config name="minimum_supported_wp_version" value="6.2" />
+  <config name="minimum_supported_wp_version" value="7.2" />
 
   <rule ref="WordPress.WP.I18n">
     <properties>

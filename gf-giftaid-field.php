@@ -1,14 +1,16 @@
 <?php
 /**
- * Plugin Name:     Gravity Forms Gift Aid field
- * Plugin URI:      https://www.itineris.co.uk/
- * Description:     Gift aid field for Gravity Forms
+ * Plugin Name:       Gravity Forms Gift Aid field
+ * Plugin URI:        https://www.itineris.co.uk/
+ * Description:       Gift aid field for Gravity Forms
  * x-release-please-start-version
- * Version:         1.0.5
+ * Version:           1.0.5
  * x-release-please-end
- * Author:          Itineris Limited
- * Author URI:      https://www.itineris.co.uk/
- * Text Domain:     itineris-gf-giftaid-field
+ * Author:            Itineris Limited
+ * Author URI:        https://www.itineris.co.uk/
+ * Requires at least: 7.2
+ * Requires PHP:      8.4
+ * Text Domain:       itineris-gf-giftaid-field
  */
 
 declare(strict_types=1);

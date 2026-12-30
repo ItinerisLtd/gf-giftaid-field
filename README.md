@@ -20,9 +20,9 @@
 
 ## Minimum Requirements
 
-- PHP v8.1
-- WordPress v6.2
-- Gravity Forms v2.7
+- PHP v8.4
+- WordPress v7.2
+- Gravity Forms v3.3
 
 ## Installation
 

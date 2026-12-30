@@ -6,9 +6,9 @@ namespace Itineris\GfGiftaidField;
 
 enum MinimumRequirements: string
 {
-    case GRAVITY_FORMS_VERSION = '2.7';
-    case WORDPRESS_VERSION = '6.2';
-    case PHP_VERSION = '8.1';
+    case GRAVITY_FORMS_VERSION = '3.3';
+    case WORDPRESS_VERSION = '7.2';
+    case PHP_VERSION = '8.4';
 
     public static function toArray(): array
     {
