@@ -20,8 +20,7 @@ function selectedPriceField(HTMLDocument $document): ?string
 
 it('saves the chosen price field and outputs it on the front end', function (): void {
     $formId = createGiftAidForm();
-    $donationFieldId = DONATION_FIELD_ID;
-    $choice = "field_{$formId}_{$donationFieldId}";
+    $choice = (string) DONATION_FIELD_ID;
 
     $form = GFAPI::get_form($formId);
     GFAPI::get_field($form, GIFT_AID_FIELD_ID)->selectedPriceField = $choice;

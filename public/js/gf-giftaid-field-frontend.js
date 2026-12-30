@@ -81,10 +81,10 @@ function showTotal(formId) {
 /**
  * Gets the donation from the price field selected in the gift aid field settings.
  * A Total field gives the total of the whole form.
- * Only the field ID is used, as a duplicated form keeps the form ID of the original in this setting.
+ * Settings saved before 2.0.0 have the format 'field_<form_id>_<field_id>', and only their field ID is used.
  * @param {HTMLElement} gravityForm The form element.
  * @param {string} formId The form ID.
- * @param {string|undefined} priceFieldId The element ID of the price field, in the format 'field_<form_id>_<field_id>'.
+ * @param {string|undefined} priceFieldId The saved Price Field setting.
  * @returns {number} The donation, or 0 if there is none.
  */
 function getDonation(gravityForm, formId, priceFieldId) {
@@ -95,7 +95,7 @@ function getDonation(gravityForm, formId, priceFieldId) {
   if (gravityForm.querySelector(`#field_${formId}_${fieldId} .ginput_total`)) {
     return window.gform.products.getTotal(formId);
   }
-  return getProductTotal(formId, priceFieldId);
+  return getProductTotal(formId, fieldId);
 }
 
 /**
@@ -110,7 +110,7 @@ function getFirstAmount(gravityForm, formId) {
     '.gfield:not(.gfield_visibility_hidden, .gfield_visibility_hidden *):has(.ginput_amount:not([type="hidden"]))',
   );
   const totals = Array.from(amountFields, (field) =>
-    getProductTotal(formId, field.id),
+    getProductTotal(formId, field.id.split('_').pop()),
   );
   return totals.find((total) => total > 0) ?? 0;
 }
@@ -119,11 +119,11 @@ function getFirstAmount(gravityForm, formId) {
  * Gets the total of one product, including its quantity and options.
  * A product inside a repeater field has one entry for each row, and the rows are added together.
  * @param {string} formId The form ID.
- * @param {string} fieldElementId The element ID of the product, in the format 'field_<form_id>_<field_id>'.
+ * @param {string} fieldId The field ID of the product.
  * @returns {number} The total, or 0 if the product is hidden or the field is not a product.
  */
-function getProductTotal(formId, fieldElementId) {
-  const productId = parseInt(fieldElementId.split('_').pop(), 10);
+function getProductTotal(formId, fieldId) {
+  const productId = parseInt(fieldId, 10);
   const products = window.gform.state.get(formId, 'products')?.products ?? [];
   return products
     .filter(({id}) => parseInt(id, 10) === productId)

@@ -116,10 +116,10 @@ test('the Price Field setting lists fields inside repeaters in form order', asyn
   ]);
 });
 
-test('the Price Field setting finds the field in a duplicated form', async ({
+test('the Price Field setting finds the field in a setting saved before 2.0.0', async ({
   adminPage: page,
 }) => {
-  await editGiftAidField(page, 'editorDuplicated');
+  await editGiftAidField(page, 'editorOldSetting');
   await expect(priceFieldChoices(page)).toHaveText(['Donation']);
   await expect(selectedPriceField(page)).toHaveText('Donation');
 });

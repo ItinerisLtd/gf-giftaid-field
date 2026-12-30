@@ -89,7 +89,13 @@ function amountChoices(): array
  */
 function giftAid(array $settings = []): array
 {
-    return ['id' => GIFT_AID_FIELD_ID, 'type' => 'gift_aid', 'label' => 'Gift Aid', ...$settings];
+    return [
+        'id' => GIFT_AID_FIELD_ID,
+        'type' => 'gift_aid',
+        'label' => 'Gift Aid',
+        'selectedPriceField' => (string) PRICE_FIELD_ID,
+        ...$settings,
+    ];
 }
 
 /**
@@ -154,13 +160,17 @@ function formFields(): array
             giftAid(),
         ],
         'first' => [$donation, giftAid()],
-        'second' => [[...$donation, 'id' => SECOND_FORM_PRICE_FIELD_ID], giftAid()],
+        'second' => [
+            [...$donation, 'id' => SECOND_FORM_PRICE_FIELD_ID],
+            giftAid(['selectedPriceField' => (string) SECOND_FORM_PRICE_FIELD_ID]),
+        ],
+        'oldSetting' => [product(2, 'Raffle', 'price'), $donation, giftAid(['selectedPriceField' => 'field_999999_1'])],
         'entry' => [$donation, giftAid()],
         'editorPriceField' => [
             $donation,
             ['id' => 2, 'type' => 'text', 'label' => 'Name'],
             ['id' => 3, 'type' => 'total', 'label' => 'Total'],
-            giftAid(),
+            giftAid(['selectedPriceField' => '']),
         ],
         'editorAdded' => [$donation, giftAid()],
         'editorDeleted' => [$donation, product(2, 'Raffle', 'price'), giftAid()],
@@ -175,11 +185,11 @@ function formFields(): array
             ['id' => 7, 'type' => 'total', 'label' => 'Total'],
             giftAid(),
         ],
-        'editorDuplicated' => [$donation, giftAid(['selectedPriceField' => 'field_999999_1'])],
+        'editorOldSetting' => [$donation, giftAid(['selectedPriceField' => 'field_999999_1'])],
         'editorOtherType' => [
             $donation,
             ['id' => 2, 'type' => 'text', 'label' => 'Name'],
-            giftAid(['selectedPriceField' => 'field_999999_2']),
+            giftAid(['selectedPriceField' => '2']),
         ],
         'editorDescription' => [$donation, giftAid(['description' => 'Gift Aid is reclaimed from your tax.'])],
     ];
@@ -203,6 +213,7 @@ function pageForms(): array
         'multiPage' => ['multiPage'],
         'conditional' => ['conditional'],
         'twoForms' => ['first', 'second'],
+        'oldSetting' => ['oldSetting'],
         'entry' => ['entry'],
     ];
 }
@@ -220,14 +231,13 @@ function idOrFail(int|WP_Error $id): int
 }
 
 /**
- * Creates a form whose Gift Aid field reads its price field, unless the fixture sets another one.
- * The editor form that tests the setting starts without one.
+ * Creates a form with the given fields, and returns its ID.
  *
  * @param array<int, array<string, mixed>> $fields
  */
 function createForm(string $name, array $fields): int
 {
-    $formId = idOrFail(GFAPI::add_form([
+    return idOrFail(GFAPI::add_form([
         'title' => "E2E {$name}",
         'fields' => $fields,
         'button' => ['type' => 'text', 'text' => 'Submit'],
@@ -241,23 +251,6 @@ function createForm(string $name, array $fields): int
             ],
         ],
     ]));
-    if ('editorPriceField' === $name) {
-        return $formId;
-    }
-
-    $form = GFAPI::get_form($formId);
-    if (! empty(GFAPI::get_field($form, GIFT_AID_FIELD_ID)->selectedPriceField)) {
-        return $formId;
-    }
-
-    $priceFieldId = 'second' === $name ? SECOND_FORM_PRICE_FIELD_ID : PRICE_FIELD_ID;
-    GFAPI::get_field($form, GIFT_AID_FIELD_ID)->selectedPriceField = "field_{$formId}_{$priceFieldId}";
-    $result = GFAPI::update_form($form);
-    if ($result instanceof WP_Error) {
-        WP_CLI::error($result->get_error_message());
-    }
-
-    return $formId;
 }
 
 /**
