@@ -1,0 +1,22 @@
+{
+  "name": "itinerisltd/gf-giftaid-field-test-gravityforms",
+  "description": "Gravity Forms for the gf-giftaid-field integration tests",
+  "type": "project",
+  "license": "MIT",
+  "repositories": [
+    {
+      "name": "gravity",
+      "type": "composer",
+      "url": "https://composer.gravity.io",
+      "only": ["gravity/*"]
+    }
+  ],
+  "config": {
+    "allow-plugins": {
+      "composer/installers": false
+    }
+  },
+  "require": {
+    "gravity/gravityforms": "^3.3"
+  }
+}

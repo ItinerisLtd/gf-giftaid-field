@@ -12,6 +12,7 @@
 
 - [Minimum Requirements](#minimum-requirements)
 - [Installation](#installation)
+- [Testing](#testing)
 - [Credits](#credits)
 - [Releasing](#releasing)
 - [License](#license)
@@ -54,6 +55,28 @@ The field includes its own [stylesheet](public/css/gf-giftaid-field.css). To cus
   --gf-giftaid-summary-color: #075985;
 }
 ```
+
+## Testing
+
+```bash
+composer style:check # coding standards
+composer test        # integration tests on real WordPress, Gravity Forms and MySQL
+```
+
+The integration tests need Gravity Forms and a throwaway MySQL database. The first run downloads WordPress to `WP_CORE_DIR`.
+
+1. Install Gravity Forms with `composer install --working-dir=tests/gravityforms`. Composer asks for a username (a Gravity Forms licence key) and a password (the URL of your site). To use an existing copy of the plugin instead, set `GRAVITYFORMS_PATH` to its directory.
+2. Start a database, wait a few seconds until it is ready, and run the tests. The tests empty the database, so never use one that you need.
+
+```bash
+docker run --rm -d --name gf-giftaid-field-mysql -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=wordpress_unit_tests -p 127.0.0.1:3308:3306 mysql:8
+
+WP_CORE_DIR=/tmp/gf-giftaid-field-tests WP_DB_HOST=127.0.0.1:3308 WP_DB_USER=root WP_DB_PASSWORD=root WP_SKIP_DB_CREATE=true composer test
+
+docker stop gf-giftaid-field-mysql
+```
+
+Pull requests from forks skip the integration tests, as they cannot read the licence key.
 
 ## Credits
 
