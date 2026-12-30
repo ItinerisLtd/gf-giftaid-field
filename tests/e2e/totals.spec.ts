@@ -90,3 +90,10 @@ test('two forms on one page keep their own amounts', async ({page}) => {
   await expectAmounts(second, '£40.00', '£50.00');
   await expectAmounts(first, '£20.00', '£25.00');
 });
+
+test('a Price Field setting saved before 2.0.0 still works', async ({page}) => {
+  const form = await openForm(page, 'oldSetting');
+  await form.getByLabel('Raffle').fill('5');
+  await form.getByLabel('Donation').fill('20');
+  await expectAmounts(form, '£20.00', '£25.00');
+});
