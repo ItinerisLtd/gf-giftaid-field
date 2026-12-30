@@ -6,6 +6,15 @@ namespace Itineris\GfGiftaidField;
 
 use GF_Field;
 
+use function array_keys;
+use function array_values;
+use function number_format;
+use function ob_get_clean;
+use function ob_start;
+use function sprintf;
+use function str_replace;
+use function trim;
+
 class GiftAidField extends GF_Field
 {
     public string $type = 'gift_aid';
@@ -69,11 +78,14 @@ class GiftAidField extends GF_Field
         $giftaidImage = plugins_url('public/img/giftaid.svg', __DIR__);
         $selectedPriceField = $this->selectedPriceField ?? '';
         $descriptionId = "gfield_description_{$this->formId}_{$id}";
+        $logoId = "giftaid_logo_{$this->formId}_{$id}";
 
         ob_start();
         ?>
         <div
             class="gift-box-wrapper gf-giftaid-field"
+            role="group"
+            aria-labelledby="<?php echo esc_attr($logoId); ?>"
             <?php if (!empty($selectedPriceField)) : ?>
                 data-selected-price-field-id="<?php echo esc_attr($selectedPriceField); ?>"
             <?php endif; ?>
@@ -81,8 +93,9 @@ class GiftAidField extends GF_Field
 
             <div class="giftaid-logo">
                 <img
+                    id="<?php echo esc_attr($logoId); ?>"
                     src="<?php echo esc_url($giftaidImage); ?>"
-                    alt="GiftAid logo"
+                    alt="<?php esc_attr_e('Gift Aid', 'itineris-gf-giftaid-field'); ?>"
                     width="171"
                     height="60"
                     loading="lazy"
@@ -115,7 +128,10 @@ class GiftAidField extends GF_Field
                                 <?php endif; ?>
                             >
                             <label for="gift-check-<?php echo esc_attr($id); ?>">
-                                <?php echo wp_kses_post($this->checkboxLabel); ?>
+                                <?php echo wp_kses_post($this->getCheckboxLabel()); ?>
+                                <?php if ($this->isRequired) : ?>
+                                    <?php echo wp_kses_post($this->get_required_indicator()); ?>
+                                <?php endif; ?>
                             </label>
                         </div>
                     </div>
@@ -161,6 +177,13 @@ class GiftAidField extends GF_Field
         $is_validation_above = 'above' === ($form['validationPlacement'] ?? '');
 
         return $is_validation_above ? "{$validation_message}{FIELD}" : "{FIELD}{$validation_message}";
+    }
+
+    private function getCheckboxLabel(): string
+    {
+        $label = trim((string) $this->checkboxLabel);
+
+        return '' === $label ? __('Yes, please claim Gift Aid', 'itineris-gf-giftaid-field') : $label;
     }
 
     private function getValidationMessage(int $form_id): string
