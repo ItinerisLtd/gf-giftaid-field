@@ -106,10 +106,9 @@ function parseAmount(input) {
  * @returns {void}
  */
 function updateTotalFromInput(gravityForm, input) {
-  const donationValue = parseAmount(input);
-  if (!donationValue) {
-    return;
-  }
+  const parsedValue = parseAmount(input);
+  const donationValue =
+    Number.isFinite(parsedValue) && parsedValue > 0 ? parsedValue : 0;
   const giftAidValue = donationValue * 1.25;
   updateGiftAidDisplay(
     gravityForm,
