@@ -59,8 +59,9 @@ class AddOn extends GFAddOn
                 'version' => $this->_version,
                 'deps' => [],
                 'in_footer' => true,
-                'enqueue' => [
-                    'callback' => fn (): bool => ! is_admin(),
+                // Enqueue conditions cannot exclude the admin, where the field type also matches.
+                'enqueue' => is_admin() ? [] : [
+                    ['field_types' => ['gift_aid']],
                 ],
             ],
             [
