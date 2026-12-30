@@ -50,6 +50,7 @@ class GiftAidField extends GF_Field
         return [
             'selected_price_field_setting',
             'label_setting',
+            'label_placement_setting',
             'description_setting',
             'rules_setting',
             'error_message_setting',
@@ -77,7 +78,7 @@ class GiftAidField extends GF_Field
         $is_form_editor = $this->is_form_editor();
         $giftaidImage = plugins_url('public/img/giftaid.svg', __DIR__);
         $selectedPriceField = $this->selectedPriceField ?? '';
-        $descriptionId = "gfield_description_{$this->formId}_{$id}";
+        $isDescriptionAbove = $this->is_description_above($form);
         $logoId = "giftaid_logo_{$this->formId}_{$id}";
 
         ob_start();
@@ -106,6 +107,10 @@ class GiftAidField extends GF_Field
                 <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <?php echo wpautop(wp_kses_post($this->get_calculated_gift())); ?>
             </div>
+
+            <?php if ($isDescriptionAbove) : ?>
+                <?php $this->renderDescription(); ?>
+            <?php endif; ?>
 
             <div class="gift-box-form-wrapper">
                 <div class="ginput_container ginput_container_checkbox">
@@ -138,10 +143,8 @@ class GiftAidField extends GF_Field
                 </div>
             </div>
 
-            <?php if (!empty($this->description)) : ?>
-                <div class="details-description" id="<?php echo esc_attr($descriptionId); ?>">
-                    <?php echo wp_kses_post($this->description); ?>
-                </div>
+            <?php if (! $isDescriptionAbove) : ?>
+                <?php $this->renderDescription(); ?>
             <?php endif; ?>
         </div>
         <?php
@@ -177,6 +180,19 @@ class GiftAidField extends GF_Field
         $is_validation_above = 'above' === ($form['validationPlacement'] ?? '');
 
         return $is_validation_above ? "{$validation_message}{FIELD}" : "{FIELD}{$validation_message}";
+    }
+
+    private function renderDescription(): void
+    {
+        if (empty($this->description)) {
+            return;
+        }
+
+        ?>
+        <div class="details-description" id="<?php echo esc_attr("gfield_description_{$this->formId}_{$this->id}"); ?>">
+            <?php echo wp_kses_post($this->description); ?>
+        </div>
+        <?php
     }
 
     private function getCheckboxLabel(): string
