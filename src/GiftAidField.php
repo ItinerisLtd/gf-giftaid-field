@@ -8,7 +8,6 @@ use GF_Field;
 
 use function array_keys;
 use function array_values;
-use function number_format;
 use function ob_get_clean;
 use function ob_start;
 use function sprintf;
@@ -232,15 +231,9 @@ class GiftAidField extends GF_Field
     {
         // phpcs:ignore Generic.Files.LineLength.TooLong
         $calculationText = 'With Gift Aid, your donation of {{ donation }} would be worth {{ calculated_giftaid }} at no extra cost to you.';
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $donation = absint($_GET['amount'] ?? 0);
-        $amount = ($donation * 25) / 100;
-        $totalAmt = $donation + $amount;
-        $displayNum = number_format((float) $totalAmt, 2, '.', '');
         $searchReplace = [
-            '{{ donation }}' => "<span>£<span class=\"gform_donation_total\">{$donation}</span></span>",
-            // phpcs:ignore Generic.Files.LineLength.TooLong
-            '{{ calculated_giftaid }}' => "<strong>£<span class=\"gform_donation_gifttotal\">{$displayNum}</span></strong>",
+            '{{ donation }}' => '<span>£<span class="gform_donation_total">0.00</span></span>',
+            '{{ calculated_giftaid }}' => '<strong>£<span class="gform_donation_gifttotal">0.00</span></strong>',
         ];
 
         return str_replace(

@@ -1,166 +1,164 @@
+const UPDATE_DELAY = 300;
+const watchedForms = new Set();
+const updateTimers = new Map();
+
 if (window.jQuery) {
   window.jQuery(document).on('gform_post_render', initGiftAid);
+  window
+    .jQuery(document)
+    .on('change', '.gfield--type-total input', handleTotalChange);
 }
 
-let hasChangeCallback = false;
-
 /**
- * Shows the total for the current amount, and keeps it updated when the amount changes.
- * Runs each time a form is rendered, including after a failed AJAX validation.
- * Gravity Forms applies conditional logic in a jQuery ready callback after the render event.
- * The timeout inside a ready callback makes the first calculation run after that.
+ * Shows the total for the current donation, and keeps it updated when the products change.
+ * Runs each time a form is rendered, including after a failed AJAX validation, but watches each form only once.
  * @param {Event} _ The render event.
  * @param {number|string} formId The form ID.
  * @returns {void}
  */
 function initGiftAid(_, formId) {
-  const gravityForm = document.getElementById(`gform_wrapper_${formId}`);
-  if (!(gravityForm instanceof HTMLElement)) {
-    return;
+  const id = String(formId);
+  if (!watchedForms.has(id)) {
+    watchedForms.add(id);
+    window.gform.state.watch(id, ['products'], () => scheduleTotal(id));
   }
-  addChangeCallback();
-  window.jQuery(() => setTimeout(() => showCurrentTotal(gravityForm)));
+  showTotal(id);
 }
 
 /**
- * Shows the total for the amount already in the form.
- * @param {HTMLElement} gravityForm The form element.
+ * Updates the total when Gravity Forms writes a new amount to a Total field.
+ * A filter, such as one that adds a fee, can change the total while the products stay the same.
+ * @param {Event} event The change event.
  * @returns {void}
  */
-function showCurrentTotal(gravityForm) {
-  const amountInput = findAmountInput(
+function handleTotalChange({target}) {
+  const form = target.closest('form');
+  if (form instanceof HTMLFormElement) {
+    scheduleTotal(form.dataset.formid);
+  }
+}
+
+/**
+ * Shows the total once the products stop changing.
+ * The text is a live region, so updating it on each keystroke would make screen readers announce unfinished amounts.
+ * @param {string} formId The form ID.
+ * @returns {void}
+ */
+function scheduleTotal(formId) {
+  clearTimeout(updateTimers.get(formId));
+  updateTimers.set(
+    formId,
+    setTimeout(() => showTotal(formId), UPDATE_DELAY),
+  );
+}
+
+/**
+ * Shows the total for the donation currently in the form.
+ * Gravity Forms loads its products script on demand, and updates the watched products once it is ready.
+ * An invalid or negative total, such as from a non-numeric quantity or a filter, counts as no donation.
+ * @param {string} formId The form ID.
+ * @returns {void}
+ */
+function showTotal(formId) {
+  const gravityForm = document.getElementById(`gform_wrapper_${formId}`);
+  const giftAidComponent = gravityForm?.querySelector('.gift-box-wrapper');
+  if (!(giftAidComponent instanceof HTMLElement) || !window.gform.products) {
+    return;
+  }
+  const productsTotal = getDonation(
     gravityForm,
-    totalFieldSelector(gravityForm, '.ginput_amount'),
+    formId,
+    giftAidComponent.dataset.selectedPriceFieldId,
   );
-  if (!(amountInput instanceof HTMLInputElement)) {
-    return;
-  }
-  updateTotalFromInput(gravityForm, amountInput);
-}
-
-/**
- * Registers one change callback, shared by every form on the page.
- * @returns {void}
- */
-function addChangeCallback() {
-  if (hasChangeCallback) {
-    return;
-  }
-  hasChangeCallback = true;
-  window.gform.addAction('gform_input_change', handleInputChange, 10);
-}
-
-/**
- * Updates the total when the changed input belongs to the total field of its form.
- * @param {Element} elem The changed element.
- * @param {number|string} formId The form ID.
- * @returns {void}
- */
-function handleInputChange(elem, formId) {
-  const gravityForm = document.getElementById(`gform_wrapper_${formId}`);
-  if (
-    !(elem instanceof HTMLInputElement) ||
-    !(gravityForm instanceof HTMLElement) ||
-    !gravityForm.contains(elem) ||
-    !elem.closest(totalFieldSelector(gravityForm, '.ginput_amount'))
-  ) {
-    return;
-  }
-  updateTotalFromInput(gravityForm, elem);
-}
-
-/**
- * Finds the first input in the total field with an amount above zero.
- * Hidden products and hidden fields are skipped, as they are not the donation.
- * @param {HTMLElement} gravityForm The form element.
- * @param {string} totalSelector The selector of the total field.
- * @returns {HTMLInputElement|undefined} The amount input, if there is one.
- */
-function findAmountInput(gravityForm, totalSelector) {
-  const amountInputs = gravityForm.querySelectorAll(
-    'input.ginput_amount:not([type="hidden"])',
-  );
-  return Array.from(amountInputs).find(
-    (input) =>
-      input.closest(totalSelector) &&
-      !input.closest(
-        '.gfield_visibility_hidden, [data-conditional-logic="hidden"]',
-      ) &&
-      parseAmount(input) > 0,
-  );
-}
-
-/**
- * Reads the amount from an input, ignoring currency symbols and separators.
- * @param {HTMLInputElement} input The amount input.
- * @returns {number} The amount, or NaN if there is none.
- */
-function parseAmount(input) {
-  return parseFloat(input.value.replace(/[^0-9.]/g, ''));
-}
-
-/**
- * Calculates the total from an amount input and displays it.
- * @param {HTMLElement} gravityForm The form element.
- * @param {HTMLInputElement} input The amount input.
- * @returns {void}
- */
-function updateTotalFromInput(gravityForm, input) {
-  const donationValue = parseAmount(input);
-  if (!donationValue) {
-    return;
-  }
-  const giftAidValue = donationValue * 1.25;
+  const donation = Math.max(0, Number(productsTotal) || 0);
   updateGiftAidDisplay(
     gravityForm,
-    donationValue.toFixed(2),
-    giftAidValue.toFixed(2),
+    donation.toFixed(2),
+    (donation * 1.25).toFixed(2),
   );
 }
 
 /**
- * Gets the selector of the total field, selected in the gift aid field settings.
- * Will be in the format 'field_<form_id>_<field_id>' and will be an id so the selector will be prefixed by #.
+ * Gets the donation from the price field selected in the gift aid field settings.
+ * A Total field gives the total of the whole form.
  * @param {HTMLElement} gravityForm The form element.
- * @param {string} fallback fallback selector if the field is not found.
- * @returns {string} The class of the total field.
+ * @param {string} formId The form ID.
+ * @param {string|undefined} priceFieldId The element ID of the price field, in the format 'field_<form_id>_<field_id>'.
+ * @returns {number} The donation, or 0 if there is none.
  */
-function totalFieldSelector(gravityForm, fallback) {
-  const giftAidComponent = gravityForm.querySelector('.gift-box-wrapper');
-  if (!(giftAidComponent instanceof HTMLElement)) {
-    return fallback;
+function getDonation(gravityForm, formId, priceFieldId) {
+  if (!priceFieldId) {
+    return getFirstAmount(gravityForm, formId);
   }
-  const selectedPriceFieldId = giftAidComponent.dataset.selectedPriceFieldId;
-  if (!selectedPriceFieldId) {
-    return fallback;
+  const priceField = document.getElementById(priceFieldId);
+  if (priceField?.querySelector('.ginput_total')) {
+    return window.gform.products.getTotal(formId);
   }
-  return `#${selectedPriceFieldId}`;
+  return getProductTotal(formId, priceFieldId);
+}
+
+/**
+ * Gets the total of the first amount field above zero.
+ * Hidden products, and fields that are hidden or inside a hidden field, are skipped, as they are not the donation.
+ * @param {HTMLElement} gravityForm The form element.
+ * @param {string} formId The form ID.
+ * @returns {number} The total, or 0 if there is none.
+ */
+function getFirstAmount(gravityForm, formId) {
+  const amountFields = gravityForm.querySelectorAll(
+    '.gfield:not(.gfield_visibility_hidden, .gfield_visibility_hidden *):has(.ginput_amount:not([type="hidden"]))',
+  );
+  const totals = Array.from(amountFields, (field) =>
+    getProductTotal(formId, field.id),
+  );
+  return totals.find((total) => total > 0) ?? 0;
+}
+
+/**
+ * Gets the total of one product, including its quantity and options.
+ * A product inside a repeater field has one entry for each row, and the rows are added together.
+ * @param {string} formId The form ID.
+ * @param {string} fieldElementId The element ID of the product, in the format 'field_<form_id>_<field_id>'.
+ * @returns {number} The total, or 0 if the product is hidden or the field is not a product.
+ */
+function getProductTotal(formId, fieldElementId) {
+  const productId = parseInt(fieldElementId.split('_').pop(), 10);
+  const products = window.gform.state.get(formId, 'products')?.products ?? [];
+  return products
+    .filter(({id}) => parseInt(id, 10) === productId)
+    .reduce(
+      (total, product) =>
+        total +
+        window.gform.products.getTotal(formId, productId, '', {
+          products: [product],
+        }),
+      0,
+    );
 }
 
 /**
  * Updates the gift aid display.
+ * The text is a live region, so it is left alone when the amounts are the same.
  * @param {HTMLElement} gravityForm The form element.
- * @param {object} The donation and gift aid total.
+ * @param {string} donation The donation.
+ * @param {string} giftAidAmount The donation including Gift Aid.
  * @returns {void}
  */
-function updateGiftAidDisplay(gravityform, donation, giftAidAmount) {
-  if (!donation || !giftAidAmount || !(gravityform instanceof HTMLElement)) {
-    return;
-  }
-  const spanTotal = gravityform.querySelector('.gform_donation_total');
-  if (!(spanTotal instanceof HTMLSpanElement)) {
-    return;
-  }
-  const spanTotalGift = gravityform.querySelector('.gform_donation_gifttotal');
-  if (!(spanTotalGift instanceof HTMLSpanElement)) {
+function updateGiftAidDisplay(gravityForm, donation, giftAidAmount) {
+  const spanTotal = gravityForm.querySelector('.gform_donation_total');
+  const spanTotalGift = gravityForm.querySelector('.gform_donation_gifttotal');
+  if (
+    !(spanTotal instanceof HTMLSpanElement) ||
+    !(spanTotalGift instanceof HTMLSpanElement)
+  ) {
     return;
   }
   const isUnchanged =
-    Number(spanTotal.textContent) === Number(donation) &&
-    Number(spanTotalGift.textContent) === Number(giftAidAmount);
+    spanTotal.textContent === donation &&
+    spanTotalGift.textContent === giftAidAmount;
   if (isUnchanged) {
     return;
   }
-  spanTotal.innerHTML = donation;
-  spanTotalGift.innerHTML = giftAidAmount;
+  spanTotal.textContent = donation;
+  spanTotalGift.textContent = giftAidAmount;
 }
