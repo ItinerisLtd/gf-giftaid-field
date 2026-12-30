@@ -30,6 +30,21 @@
 composer require itinerisltd/gf-giftaid-field
 ```
 
+### Choosing the Price Field
+
+The Gift Aid field has a **Price Field** setting, which tells it where to find the donation amount. Set it to one of these Gravity Forms fields:
+
+- [Product](https://docs.gravityforms.com/product/): the field where the donor chooses or enters their donation.
+- [Total](https://docs.gravityforms.com/total/): use this when the donation is the total of the whole form.
+
+The setting only lists these two types of field. If a form already uses another type, the Gift Aid text stays at £0.00 until you choose one of these. After adding a new field, save the form and reload the editor, so that the field appears in the list.
+
+If your form uses an [Option](https://docs.gravityforms.com/option/) field to add paid extras to a Product field, set **Price Field** to the Product field. The Gift Aid text includes the extras. For example, a £20 donation with a £5 T-shirt shows £25.00.
+
+If **Price Field** is not set, the Gift Aid text uses the first Product field where the donor has typed an amount.
+
+### Styling
+
 The field includes its own [stylesheet](public/css/gf-giftaid-field.css). To customise it, set CSS custom properties on the field or a parent element. For example, to style only form 12:
 
 ```css

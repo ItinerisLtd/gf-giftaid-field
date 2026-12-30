@@ -9,9 +9,14 @@ use GFAddOn;
 use GFAPI;
 use GFForms;
 
+use function array_reduce;
+use function method_exists;
+
 class GfGiftAidField
 {
     public const VERSION = '1.0.5'; // x-release-please-version.
+
+    private const array PRICE_FIELD_TYPES = ['product', 'total'];
 
     public static function run(): void
     {
@@ -39,9 +44,6 @@ class GfGiftAidField
             return;
         }
         $field_options = static::getFormFields($form_id);
-        if (empty($field_options)) {
-            return;
-        }
 
         ?>
         <li class="selected_price_field_setting field_setting">
@@ -81,38 +83,45 @@ class GfGiftAidField
                 if (!field || !field.type || 'gift_aid' !== field.type) {
                     return;
                 }
-                var savedValue = rgar(field, 'selectedPriceField');
-                if (!savedValue) {
-                    return;
-                }
                 var selectedPriceDropdown = document.querySelector('#selected_price_field_dropdown');
                 if (!(selectedPriceDropdown instanceof HTMLSelectElement)) {
                     return;
                 }
-                selectedPriceDropdown.value = savedValue;
+                selectedPriceDropdown.querySelector('[data-unavailable]')?.remove();
+                selectedPriceDropdown.value = '';
+                var savedValue = rgar(field, 'selectedPriceField');
+                if (!savedValue) {
+                    return;
+                }
+                // A duplicated form keeps the form ID of the original in the saved value, so only the field ID is used.
+                var priceFieldId = savedValue.split('_').pop();
+                selectedPriceDropdown.value = `field_${form.id}_${priceFieldId}`;
+                if (selectedPriceDropdown.selectedIndex >= 0) {
+                    return;
+                }
+                var savedField = GetFieldById(priceFieldId);
+                var unavailableReason = savedField
+                    ? `Not a Product or Total field, select another (${savedField.label || `ID ${priceFieldId}`})`
+                    : `Field deleted, select another (ID ${priceFieldId})`;
+                var unavailableOption = new Option(unavailableReason, savedValue, false, true);
+                unavailableOption.dataset.unavailable = '';
+                selectedPriceDropdown.add(unavailableOption);
             });
         </script>
         <?php
     }
 
     /**
-     * Get all the fields in a gravity form in the format:
+     * Get the fields in a gravity form that can be the Price Field, including those inside repeaters, in the format:
      * ['field class' => 'field_label', ...]
      */
     public static function getFormFields(int $form_id): array
     {
-        $form = GFAPI::get_form($form_id);
-        $fields = $form['fields'] ?? [];
-        if (empty($fields) || !is_array($fields)) {
-            return [];
-        }
+        $fields = GFAPI::get_fields_by_type(GFAPI::get_form($form_id), self::PRICE_FIELD_TYPES);
 
         return array_reduce($fields, function (array $carry, GF_Field $field) use ($form_id): array {
-            if (empty($field) || empty($field->id) || empty($field->label)) {
-                return $carry;
-            }
             $class = "field_{$form_id}_{$field->id}";
-            $carry[$class] = $field->label;
+            $carry[$class] = $field->label ?: "Field {$field->id}";
             return $carry;
         }, []);
     }
