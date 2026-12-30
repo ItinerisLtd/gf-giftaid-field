@@ -99,8 +99,11 @@ class GfGiftAidField
                 if (selectedPriceDropdown.selectedIndex >= 0) {
                     return;
                 }
-                // The saved field was deleted or is not a supported type.
-                var unavailableOption = new Option(`Field ${priceFieldId} (unavailable)`, savedValue, false, true);
+                var savedField = GetFieldById(priceFieldId);
+                var unavailableReason = savedField
+                    ? `Not a Product or Total field, select another (${savedField.label || `ID ${priceFieldId}`})`
+                    : `Field deleted, select another (ID ${priceFieldId})`;
+                var unavailableOption = new Option(unavailableReason, savedValue, false, true);
                 unavailableOption.dataset.unavailable = '';
                 selectedPriceDropdown.add(unavailableOption);
             });
