@@ -1,0 +1,282 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Itineris\GfGiftaidField\E2E;
+
+use GFAPI;
+use WP_CLI;
+use WP_Error;
+
+use function array_combine;
+use function array_keys;
+use function array_map;
+use function defined;
+use function implode;
+
+const PRICE_FIELD_ID = 1;
+// Different from the first form, so that a script reading the settings of the wrong form shows the wrong amount.
+const SECOND_FORM_PRICE_FIELD_ID = 2;
+const GIFT_AID_FIELD_ID = 9;
+
+/**
+ * @param array<string, mixed> $settings
+ *
+ * @return array<string, mixed>
+ */
+function product(int $id, string $label, string $inputType, array $settings = []): array
+{
+    return ['id' => $id, 'type' => 'product', 'inputType' => $inputType, 'label' => $label, ...$settings];
+}
+
+/**
+ * A product with a fixed price, which the donor cannot type.
+ *
+ * @return array<string, mixed>
+ */
+function fixedPriceProduct(int $id, string $label, string $price, bool $hasQuantity = false): array
+{
+    return product($id, $label, 'singleproduct', [
+        'basePrice' => $price,
+        'disableQuantity' => ! $hasQuantity,
+        'inputs' => [
+            ['id' => "{$id}.1", 'label' => 'Name'],
+            ['id' => "{$id}.2", 'label' => 'Price'],
+            ['id' => "{$id}.3", 'label' => 'Quantity'],
+        ],
+    ]);
+}
+
+/**
+ * Lets an "?amount=" link fill in the price field.
+ *
+ * @return array<string, mixed>
+ */
+function amountLink(): array
+{
+    return ['allowsPrepopulate' => true, 'inputName' => 'amount'];
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function amountChoices(): array
+{
+    return [
+        'enableChoiceValue' => true,
+        'enablePrice' => true,
+        'choices' => [
+            ['text' => 'Ten pounds', 'value' => '10', 'price' => '£10.00'],
+            ['text' => 'Fifty pounds', 'value' => '50', 'price' => '£50.00'],
+        ],
+    ];
+}
+
+/**
+ * @param array<string, mixed> $settings
+ *
+ * @return array<string, mixed>
+ */
+function giftAid(array $settings = []): array
+{
+    return ['id' => GIFT_AID_FIELD_ID, 'type' => 'gift_aid', 'label' => 'Gift Aid', ...$settings];
+}
+
+/**
+ * The fields of each form. The keys are the names that the tests use.
+ *
+ * @return array<string, array<int, array<string, mixed>>>
+ */
+function formFields(): array
+{
+    $donation = product(PRICE_FIELD_ID, 'Donation', 'price', amountLink());
+
+    return [
+        'amount' => [$donation, giftAid()],
+        'radio' => [product(PRICE_FIELD_ID, 'Donation', 'radio', [...amountChoices(), ...amountLink()]), giftAid()],
+        'dropDown' => [product(PRICE_FIELD_ID, 'Donation', 'select', [...amountChoices(), ...amountLink()]), giftAid()],
+        'quantity' => [fixedPriceProduct(PRICE_FIELD_ID, 'Ticket', '£10.00', true), giftAid()],
+        'option' => [
+            fixedPriceProduct(PRICE_FIELD_ID, 'Donation', '£20.00'),
+            [
+                'id' => 2,
+                'type' => 'option',
+                'inputType' => 'checkbox',
+                'label' => 'Extras',
+                'productField' => PRICE_FIELD_ID,
+                'enablePrice' => true,
+                'choices' => [['text' => 'T-shirt', 'value' => 'T-shirt', 'price' => '£5.00']],
+                'inputs' => [['id' => '2.1', 'label' => 'T-shirt']],
+            ],
+            giftAid(),
+        ],
+        'total' => [
+            ['id' => PRICE_FIELD_ID, 'type' => 'total', 'label' => 'Total'],
+            product(2, 'Donation', 'price'),
+            fixedPriceProduct(3, 'Entry fee', '£10.00'),
+            giftAid(),
+        ],
+        'ajax' => [$donation, ['id' => 2, 'type' => 'text', 'label' => 'Name', 'isRequired' => true], giftAid()],
+        'multiPage' => [
+            [...$donation, 'pageNumber' => 1],
+            giftAid(['pageNumber' => 1]),
+            ['id' => 3, 'type' => 'page', 'pageNumber' => 2],
+            ['id' => 4, 'type' => 'text', 'label' => 'Name', 'pageNumber' => 2],
+        ],
+        'conditional' => [
+            [
+                'id' => 2,
+                'type' => 'radio',
+                'label' => 'When will you donate?',
+                'choices' => [
+                    ['text' => 'Today', 'value' => 'Today'],
+                    ['text' => 'Another day', 'value' => 'Another day'],
+                ],
+            ],
+            [
+                ...fixedPriceProduct(PRICE_FIELD_ID, 'Donation', '£40.00'),
+                'conditionalLogic' => [
+                    'actionType' => 'show',
+                    'logicType' => 'all',
+                    'rules' => [['fieldId' => 2, 'operator' => 'is', 'value' => 'Today']],
+                ],
+            ],
+            giftAid(),
+        ],
+        'first' => [$donation, giftAid()],
+        'second' => [[...$donation, 'id' => SECOND_FORM_PRICE_FIELD_ID], giftAid()],
+        'entry' => [$donation, giftAid()],
+        'editorPriceField' => [
+            $donation,
+            ['id' => 2, 'type' => 'text', 'label' => 'Name'],
+            ['id' => 3, 'type' => 'total', 'label' => 'Total'],
+            giftAid(),
+        ],
+        'editorDescription' => [$donation, giftAid(['description' => 'Gift Aid is reclaimed from your tax.'])],
+    ];
+}
+
+/**
+ * The forms on each page. A page with several names shows all of those forms.
+ *
+ * @return array<string, array<int, string>>
+ */
+function pageForms(): array
+{
+    return [
+        'amount' => ['amount'],
+        'radio' => ['radio'],
+        'dropDown' => ['dropDown'],
+        'quantity' => ['quantity'],
+        'option' => ['option'],
+        'total' => ['total'],
+        'ajax' => ['ajax'],
+        'multiPage' => ['multiPage'],
+        'conditional' => ['conditional'],
+        'twoForms' => ['first', 'second'],
+        'entry' => ['entry'],
+    ];
+}
+
+/**
+ * Stops the command when WordPress or Gravity Forms reports an error.
+ */
+function idOrFail(int|WP_Error $id): int
+{
+    if ($id instanceof WP_Error) {
+        WP_CLI::error($id->get_error_message());
+    }
+
+    return $id;
+}
+
+/**
+ * Creates a form whose Gift Aid field reads its price field.
+ * The editor form that tests the setting starts without one.
+ *
+ * @param array<int, array<string, mixed>> $fields
+ */
+function createForm(string $name, array $fields): int
+{
+    $formId = idOrFail(GFAPI::add_form([
+        'title' => "E2E {$name}",
+        'fields' => $fields,
+        'button' => ['type' => 'text', 'text' => 'Submit'],
+        'confirmations' => [
+            'default' => [
+                'id' => 'default',
+                'name' => 'Default Confirmation',
+                'isDefault' => true,
+                'type' => 'message',
+                'message' => 'Thank you for your donation.',
+            ],
+        ],
+    ]));
+    if ('editorPriceField' === $name) {
+        return $formId;
+    }
+
+    $form = GFAPI::get_form($formId);
+    $priceFieldId = 'second' === $name ? SECOND_FORM_PRICE_FIELD_ID : PRICE_FIELD_ID;
+    GFAPI::get_field($form, GIFT_AID_FIELD_ID)->selectedPriceField = "field_{$formId}_{$priceFieldId}";
+    $result = GFAPI::update_form($form);
+    if ($result instanceof WP_Error) {
+        WP_CLI::error($result->get_error_message());
+    }
+
+    return $formId;
+}
+
+/**
+ * Creates a page that shows the given forms, and returns its path.
+ *
+ * @param array<int, int> $formIds
+ */
+function createPage(string $name, array $formIds): string
+{
+    $ajax = 'ajax' === $name ? 'true' : 'false';
+    $shortcodes = array_map(
+        static fn (int $formId): string => "[gravityform id=\"{$formId}\" title=\"false\" ajax=\"{$ajax}\"]",
+        $formIds,
+    );
+    $pageId = idOrFail(wp_insert_post([
+        'post_type' => 'page',
+        'post_status' => 'publish',
+        'post_title' => "E2E {$name}",
+        'post_content' => implode("\n\n", $shortcodes),
+    ], true));
+
+    return wp_make_link_relative((string) get_permalink($pageId));
+}
+
+/**
+ * Creates the forms and pages for one test run, and prints their IDs and paths as JSON.
+ */
+function createFixture(): void
+{
+    gf_upgrade()->maybe_upgrade();
+    // Without a licence key, Gravity Forms replaces its admin screens with a setup wizard.
+    delete_option('gform_pending_installation');
+    update_option('rg_gforms_currency', 'GBP');
+
+    $fields = formFields();
+    $formIds = array_combine(array_keys($fields), array_map(createForm(...), array_keys($fields), $fields));
+    $pages = pageForms();
+    $paths = array_map(
+        static fn (string $name, array $formNames): string => createPage(
+            $name,
+            array_map(static fn (string $formName): int => $formIds[$formName], $formNames),
+        ),
+        array_keys($pages),
+        $pages,
+    );
+
+    WP_CLI::line((string) wp_json_encode([
+        'formIds' => $formIds,
+        'paths' => array_combine(array_keys($pages), $paths),
+    ]));
+}
+
+if (defined('WP_CLI') && WP_CLI) {
+    WP_CLI::add_command('gf-giftaid-e2e create-fixture', createFixture(...));
+}

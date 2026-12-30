@@ -1,0 +1,16 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/wp-env.json",
+  "core": "https://wordpress.org/latest.zip",
+  "phpVersion": "8.4",
+  "testsEnvironment": false,
+  "plugins": ["./build/gf-giftaid-field", "./build/gravityforms"],
+  "mappings": {
+    "wp-content/mu-plugins": "./mu-plugins"
+  },
+  "config": {
+    "WP_DEBUG": true,
+    "WP_DEBUG_LOG": true,
+    "WP_DEBUG_DISPLAY": false,
+    "DISABLE_WP_CRON": true
+  }
+}

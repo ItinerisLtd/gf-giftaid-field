@@ -76,7 +76,22 @@ WP_CORE_DIR=/tmp/gf-giftaid-field-tests WP_DB_HOST=127.0.0.1:3308 WP_DB_USER=roo
 docker stop gf-giftaid-field-mysql
 ```
 
-Pull requests from forks skip the integration tests, as they cannot read the licence key.
+### Browser tests
+
+The Playwright tests run in Chromium on a [wp-env](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-env/) site. They need Docker, Node.js 24 and Gravity Forms, installed as in step 1 above or set with `GRAVITYFORMS_PATH`.
+
+```bash
+npm ci --prefix tests/e2e
+(cd tests/e2e && npx playwright install --only-shell chromium)
+
+tests/e2e/run.sh
+```
+
+- Arguments are passed to Playwright, for example `tests/e2e/run.sh totals`.
+- The site uses port 8917. Set `E2E_PORT` to change it, for example to run the tests in several worktrees at once.
+- The site is removed afterwards. Set `E2E_KEEP_ENV=1` to keep it, which makes the next run faster.
+
+Pull requests from forks skip the integration and browser tests, as they cannot read the licence key.
 
 ## Credits
 

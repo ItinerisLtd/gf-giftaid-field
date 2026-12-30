@@ -107,3 +107,55 @@ jobs:
 
       - name: Execute the integration tests
         run: composer test
+
+  e2e:
+    name: E2E
+    # Pull requests from forks cannot read the Gravity Forms licence key.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout the project
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup the PHP 8.4 environment
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      # Gravity Forms is a paid plugin, so it must never be cached or uploaded as an artifact.
+      - name: Install Gravity Forms
+        run: composer install --working-dir=tests/gravityforms --no-progress --prefer-dist
+        env:
+          COMPOSER_CACHE_DIR: ${{ runner.temp }}/gravityforms-composer-cache
+          COMPOSER_AUTH: >-
+            {"http-basic": {"composer.gravity.io": {"username": "${{ secrets.GRAVITY_FORMS_LICENSE_KEY }}",
+            "password": "https://itineris.co.uk/"}}}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: tests/e2e/.nvmrc
+          cache: npm
+          cache-dependency-path: tests/e2e/package-lock.json
+
+      # The runner image already has the system libraries that Chromium needs.
+      - name: Install the npm packages and Chromium
+        working-directory: tests/e2e
+        run: |
+          npm ci
+          npx playwright install --only-shell chromium
+
+      - name: Check the types
+        working-directory: tests/e2e
+        run: npm run typecheck
+
+      - name: Execute the browser tests
+        run: tests/e2e/run.sh
+        env:
+          # The runner is thrown away, so there is no need to remove the site.
+          E2E_KEEP_ENV: 'true'

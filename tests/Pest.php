@@ -17,7 +17,7 @@ $gravityFormsPath = realpath(getenv('GRAVITYFORMS_PATH') ?: __DIR__ . '/gravityf
 
 manager()
     ->maybe_rsync_plugin('gf-giftaid-field')
-    ->exclusions(['.git', 'tests/gravityforms/vendor'])
+    ->exclusions(['.git', 'tests/e2e', 'tests/gravityforms/vendor'])
     ->after_rsync(static function (Installation_Manager $manager, string $installPath) use ($gravityFormsPath): void {
         if (false === $gravityFormsPath || ! is_file("{$gravityFormsPath}/gravityforms.php")) {
             throw new RuntimeException(
