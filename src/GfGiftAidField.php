@@ -89,7 +89,9 @@ class GfGiftAidField
                 if (!(selectedPriceDropdown instanceof HTMLSelectElement)) {
                     return;
                 }
-                selectedPriceDropdown.value = savedValue;
+                // A duplicated form keeps the form ID of the original in the saved value, so only the field ID is used.
+                var priceFieldId = savedValue.split('_').pop();
+                selectedPriceDropdown.value = `field_${form.id}_${priceFieldId}`;
             });
         </script>
         <?php

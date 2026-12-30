@@ -81,6 +81,7 @@ function showTotal(formId) {
 /**
  * Gets the donation from the price field selected in the gift aid field settings.
  * A Total field gives the total of the whole form.
+ * Only the field ID is used, as a duplicated form keeps the form ID of the original in this setting.
  * @param {HTMLElement} gravityForm The form element.
  * @param {string} formId The form ID.
  * @param {string|undefined} priceFieldId The element ID of the price field, in the format 'field_<form_id>_<field_id>'.
@@ -90,8 +91,8 @@ function getDonation(gravityForm, formId, priceFieldId) {
   if (!priceFieldId) {
     return getFirstAmount(gravityForm, formId);
   }
-  const priceField = document.getElementById(priceFieldId);
-  if (priceField?.querySelector('.ginput_total')) {
+  const fieldId = priceFieldId.split('_').pop();
+  if (gravityForm.querySelector(`#field_${formId}_${fieldId} .ginput_total`)) {
     return window.gform.products.getTotal(formId);
   }
   return getProductTotal(formId, priceFieldId);
