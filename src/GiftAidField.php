@@ -73,13 +73,13 @@ class GiftAidField extends GF_Field
         ob_start();
         ?>
         <div
-            class="gift-box-wrapper bg-gray-50 rounded-br-4 p-7.5"
+            class="gift-box-wrapper gf-giftaid-field"
             <?php if (!empty($selectedPriceField)) : ?>
                 data-selected-price-field-id="<?php echo esc_attr($selectedPriceField); ?>"
             <?php endif; ?>
         >
 
-            <div class="giftaid-logo mb-2">
+            <div class="giftaid-logo">
                 <img
                     src="<?php echo esc_url($giftaidImage); ?>"
                     alt="GiftAid logo"
@@ -89,13 +89,13 @@ class GiftAidField extends GF_Field
                 >
             </div>
 
-            <div class="description text-primary font-medium text-xl mb-2" aria-live="polite" aria-atomic="true">
+            <div class="description" aria-live="polite" aria-atomic="true">
                 <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <?php echo wpautop(wp_kses_post($this->get_calculated_gift())); ?>
             </div>
 
-            <div class="gift-box-form-wrapper my-6 pb-6 border-b border-b-gray-200">
-                <div class="ginput_container ginput_container_checkbox mb-6">
+            <div class="gift-box-form-wrapper">
+                <div class="ginput_container ginput_container_checkbox">
                     <div class="gfield_checkbox" id="input_<?php echo esc_attr($id); ?>">
                         <div class="gchoice gchoice_<?php echo esc_attr($id); ?>">
                             <input

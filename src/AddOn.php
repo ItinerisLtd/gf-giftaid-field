@@ -77,4 +77,20 @@ class AddOn extends GFAddOn
             ],
         ];
     }
+
+    public function styles(): array
+    {
+        return [
+            ...parent::styles(),
+            [
+                'handle' => $this->_slug,
+                'src' => $this->get_base_url() . "/public/css/{$this->_slug}.css",
+                'version' => $this->_version,
+                'enqueue' => [
+                    ['field_types' => ['gift_aid']],
+                    ['admin_page' => ['form_editor', 'block_editor']],
+                ],
+            ],
+        ];
+    }
 }

@@ -1,0 +1,34 @@
+.gift-box-wrapper.gf-giftaid-field {
+  padding: var(--gf-giftaid-padding, 1.875rem);
+  border-bottom-right-radius: var(--gf-giftaid-radius, 1rem);
+  background-color: var(--gf-giftaid-background, #f9fafb);
+  color: var(--gf-giftaid-color, #1f2937);
+}
+
+.gf-giftaid-field > .giftaid-logo,
+.gf-giftaid-field > .description {
+  margin-bottom: var(--gf-giftaid-gap, 0.5rem);
+}
+
+.gf-giftaid-field > .giftaid-logo img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.gf-giftaid-field > .description {
+  color: var(--gf-giftaid-summary-color, inherit);
+  font-size: var(--gf-giftaid-summary-size, 1.25rem);
+  font-weight: var(--gf-giftaid-summary-weight, 500);
+  line-height: 1.4;
+}
+
+.gf-giftaid-field > .description > p {
+  margin: 0;
+}
+
+.gf-giftaid-field > .gift-box-form-wrapper {
+  margin-block: var(--gf-giftaid-spacing, 1.5rem);
+  padding-bottom: var(--gf-giftaid-spacing, 1.5rem);
+  border-bottom: 1px solid var(--gf-giftaid-border-color, #e5e7eb);
+}

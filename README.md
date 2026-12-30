@@ -30,6 +30,15 @@
 composer require itinerisltd/gf-giftaid-field
 ```
 
+The field includes its own [stylesheet](public/css/gf-giftaid-field.css). To customise it, set CSS custom properties on the field or a parent element. For example, to style only form 12:
+
+```css
+#gform_wrapper_12 {
+  --gf-giftaid-background: #f0f9ff;
+  --gf-giftaid-padding: 1rem;
+  --gf-giftaid-summary-color: #075985;
+}
+```
 
 ## Credits
 
