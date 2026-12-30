@@ -1,0 +1,18 @@
+{
+  "name": "gf-giftaid-field-e2e",
+  "type": "commonjs",
+  "description": "Browser tests for the Gift Aid field on WordPress and Gravity Forms",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "private": true,
+  "devDependencies": {
+    "@playwright/test": "1.64.0",
+    "@types/node": "24.19.1",
+    "@wordpress/env": "12.0.0",
+    "typescript": "7.0.2"
+  }
+}
