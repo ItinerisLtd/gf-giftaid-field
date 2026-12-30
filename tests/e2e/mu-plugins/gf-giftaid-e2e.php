@@ -48,6 +48,16 @@ function fixedPriceProduct(int $id, string $label, string $price, bool $hasQuant
 }
 
 /**
+ * @param array<int, array<string, mixed>> $fields
+ *
+ * @return array<string, mixed>
+ */
+function repeater(int $id, string $label, array $fields): array
+{
+    return ['id' => $id, 'type' => 'repeater', 'label' => $label, 'fields' => $fields];
+}
+
+/**
  * Lets an "?amount=" link fill in the price field.
  *
  * @return array<string, mixed>
@@ -152,6 +162,25 @@ function formFields(): array
             ['id' => 3, 'type' => 'total', 'label' => 'Total'],
             giftAid(),
         ],
+        'editorAdded' => [$donation, giftAid()],
+        'editorDeleted' => [$donation, product(2, 'Raffle', 'price'), giftAid()],
+        'editorLabels' => [$donation, giftAid()],
+        'editorRepeater' => [
+            $donation,
+            repeater(2, 'Guests', [
+                product(3, 'Ticket', 'price'),
+                ['id' => 4, 'type' => 'text', 'label' => 'Name'],
+                repeater(5, 'Extras', [product(6, 'Programme', 'price')]),
+            ]),
+            ['id' => 7, 'type' => 'total', 'label' => 'Total'],
+            giftAid(),
+        ],
+        'editorDuplicated' => [$donation, giftAid(['selectedPriceField' => 'field_999999_1'])],
+        'editorOtherType' => [
+            $donation,
+            ['id' => 2, 'type' => 'text', 'label' => 'Name'],
+            giftAid(['selectedPriceField' => 'field_999999_2']),
+        ],
         'editorDescription' => [$donation, giftAid(['description' => 'Gift Aid is reclaimed from your tax.'])],
     ];
 }
@@ -191,7 +220,7 @@ function idOrFail(int|WP_Error $id): int
 }
 
 /**
- * Creates a form whose Gift Aid field reads its price field.
+ * Creates a form whose Gift Aid field reads its price field, unless the fixture sets another one.
  * The editor form that tests the setting starts without one.
  *
  * @param array<int, array<string, mixed>> $fields
@@ -217,6 +246,10 @@ function createForm(string $name, array $fields): int
     }
 
     $form = GFAPI::get_form($formId);
+    if (! empty(GFAPI::get_field($form, GIFT_AID_FIELD_ID)->selectedPriceField)) {
+        return $formId;
+    }
+
     $priceFieldId = 'second' === $name ? SECOND_FORM_PRICE_FIELD_ID : PRICE_FIELD_ID;
     GFAPI::get_field($form, GIFT_AID_FIELD_ID)->selectedPriceField = "field_{$formId}_{$priceFieldId}";
     $result = GFAPI::update_form($form);
