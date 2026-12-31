@@ -9,15 +9,21 @@ import {
   test,
 } from './helpers';
 
-test('the amounts stay right after a failed AJAX validation', async ({
+test('the amounts and the tick stay right after a failed AJAX validation', async ({
   page,
 }) => {
   const form = await openForm(page, 'ajax');
   await form.getByLabel('Donation').fill('20');
   await expectAmounts(form, '£20.00', '£25.00');
+  // A page cached before 2.0.0 sends this value.
+  await giftAidCheckbox(form).evaluate((checkbox) =>
+    checkbox.setAttribute('value', 'Yes'),
+  );
+  await giftAidCheckbox(form).check();
 
   await form.getByRole('button', {name: 'Submit'}).click();
   await expect(form.getByText('This field is required.')).toBeVisible();
+  await expect(giftAidCheckbox(form)).toBeChecked();
   await expectAmounts(form, '£20.00', '£25.00');
 
   await form.getByLabel('Donation').fill('40');
@@ -83,7 +89,7 @@ test('the entry screen shows whether the donor accepted', async ({
   await expect(
     adminPage.getByRole('cell', {name: /30\.00$/}).first(),
   ).toBeVisible();
-  await expect(entryValue(adminPage, 'Gift Aid')).toBeHidden();
+  await expect(entryValue(adminPage, 'Gift Aid')).toHaveText('No');
 });
 
 test('an administrator can add and remove the acceptance when editing an entry', async ({
@@ -97,7 +103,7 @@ test('an administrator can add and remove the acceptance when editing an entry',
   await form.getByLabel('Donation').fill('20');
   await submit(page, form);
   await openLatestEntry(adminPage, 'entryEdit');
-  await expect(entryValue(adminPage, 'Gift Aid')).toBeHidden();
+  await expect(entryValue(adminPage, 'Gift Aid')).toHaveText('No');
 
   await adminPage.getByRole('button', {name: 'Edit', exact: true}).click();
   await checkbox.check();
@@ -111,5 +117,5 @@ test('an administrator can add and remove the acceptance when editing an entry',
   await expect(
     adminPage.getByRole('button', {name: 'Edit', exact: true}),
   ).toBeVisible();
-  await expect(entryValue(adminPage, 'Gift Aid')).toBeHidden();
+  await expect(entryValue(adminPage, 'Gift Aid')).toHaveText('No');
 });
