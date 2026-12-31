@@ -8,6 +8,7 @@ use GF_Field;
 
 use function array_keys;
 use function array_values;
+use function implode;
 use function ob_get_clean;
 use function ob_start;
 use function str_replace;
@@ -118,7 +119,8 @@ class GiftAidField extends GF_Field
     {
         $id = (int) $this->id;
         $is_form_editor = $this->is_form_editor();
-        $selectedPriceField = $this->selectedPriceField ?? '';
+        // A setting with a single field can be an ID instead of a list.
+        $selectedPriceFields = implode(',', (array) $this->selectedPriceField);
         // The entry screen only shows the input, so the description has to be part of it.
         $hasDescriptionInside = ! empty($this->description)
             && ($this->is_description_above($form) || $this->is_entry_detail());
@@ -128,8 +130,8 @@ class GiftAidField extends GF_Field
         ?>
         <div
             class="ginput_container ginput_container_gift_aid"
-            <?php if (!empty($selectedPriceField)) : ?>
-                data-selected-price-field-id="<?php echo esc_attr($selectedPriceField); ?>"
+            <?php if ('' !== $selectedPriceFields) : ?>
+                data-selected-price-field-id="<?php echo esc_attr($selectedPriceFields); ?>"
             <?php endif; ?>
         >
 

@@ -81,23 +81,27 @@ function showTotal(formId) {
 }
 
 /**
- * Gets the donation from the price field selected in the gift aid field settings.
- * A Total field gives the total of the whole form.
+ * Gets the donation from the price fields selected in the gift aid field settings.
+ * A Total field gives the total of the whole form, which already includes any other selected field.
  * Settings saved before 2.0.0 have the format 'field_<form_id>_<field_id>', and only their field ID is used.
  * @param {HTMLElement} gravityForm The form element.
  * @param {string} formId The form ID.
- * @param {string|undefined} priceFieldId The saved Price Field setting.
+ * @param {string|undefined} savedPriceFields The saved Price Field setting, separated by commas.
  * @returns {number} The donation, or 0 if there is none.
  */
-function getDonation(gravityForm, formId, priceFieldId) {
-  if (!priceFieldId) {
+function getDonation(gravityForm, formId, savedPriceFields) {
+  if (!savedPriceFields) {
     return getFirstAmount(gravityForm, formId);
   }
-  const fieldId = priceFieldId.split('_').pop();
-  if (gravityForm.querySelector(`#field_${formId}_${fieldId} .ginput_total`)) {
-    return window.gform.products.getTotal(formId);
-  }
-  return getProductTotal(formId, fieldId);
+  const fieldIds = savedPriceFields
+    .split(',')
+    .map((savedId) => savedId.split('_').pop());
+  const hasTotal = fieldIds.some((fieldId) =>
+    gravityForm.querySelector(`#field_${formId}_${fieldId} .ginput_total`),
+  );
+  return hasTotal
+    ? window.gform.products.getTotal(formId)
+    : getProductTotal(formId, fieldIds);
 }
 
 /**
@@ -112,27 +116,27 @@ function getFirstAmount(gravityForm, formId) {
     '.gfield:not(.gfield_visibility_hidden, .gfield_visibility_hidden *):has(.ginput_amount:not([type="hidden"]))',
   );
   const totals = Array.from(amountFields, (field) =>
-    getProductTotal(formId, field.id.split('_').pop()),
+    getProductTotal(formId, [field.id.split('_').pop()]),
   );
   return totals.find((total) => total > 0) ?? 0;
 }
 
 /**
- * Gets the total of one product, including its quantity and options.
+ * Gets the total of one or more products, including their quantities and options.
  * A product inside a repeater field has one entry for each row, and the rows are added together.
  * @param {string} formId The form ID.
- * @param {string} fieldId The field ID of the product.
- * @returns {number} The total, or 0 if the product is hidden or the field is not a product.
+ * @param {string[]} fieldIds The field IDs of the products.
+ * @returns {number} The total, in which a hidden product, or a field that is not a product, counts as 0.
  */
-function getProductTotal(formId, fieldId) {
-  const productId = parseInt(fieldId, 10);
+function getProductTotal(formId, fieldIds) {
+  const productIds = fieldIds.map((fieldId) => parseInt(fieldId, 10));
   const products = window.gform.state.get(formId, 'products')?.products ?? [];
   return products
-    .filter(({id}) => parseInt(id, 10) === productId)
+    .filter(({id}) => productIds.includes(parseInt(id, 10)))
     .reduce(
       (total, product) =>
         total +
-        window.gform.products.getTotal(formId, productId, '', {
+        window.gform.products.getTotal(formId, product.id, '', {
           products: [product],
         }),
       0,

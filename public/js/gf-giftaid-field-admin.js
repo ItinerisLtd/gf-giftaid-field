@@ -58,43 +58,103 @@ function refreshRequiredPreview(name, field, value, previousValue) {
 }
 
 /**
- * Lists the price fields of the form in the editor in the Price Field setting, and selects the saved one.
- * A saved field that cannot be used is listed with the reason, so that the setting only changes when another is chosen.
+ * Lists the price fields of the form in the editor in the Price Field setting, and ticks the saved ones.
+ * A saved field that cannot be used is listed with the reason, so that the setting only changes when the user changes it.
  * @param {Array} settings The selected field, followed by the current form.
  * @returns {void}
  */
 function fillPriceFieldSetting([field]) {
-  const dropdown = document.getElementById('selected_price_field_dropdown');
-  if ('gift_aid' !== field.type || !(dropdown instanceof HTMLSelectElement)) {
+  const list = document.getElementById('selected_price_field_list');
+  if ('gift_aid' !== field.type || !(list instanceof HTMLUListElement)) {
     return;
   }
 
-  dropdown.replaceChildren(
-    dropdown.options[0],
-    ...window
-      .GetFieldsByType(PRICE_FIELD_TYPES)
-      .map(
-        (priceField) =>
-          new Option(
-            window.GetLabel(priceField) || `Field ${priceField.id}`,
-            priceField.id,
-          ),
-      ),
+  // A setting with a single field can be an ID, or 'field_<form_id>_<field_id>' if it was saved before 2.0.0.
+  const savedIds = [field.selectedPriceField || []]
+    .flat()
+    .map((savedId) => String(savedId).split('_').pop());
+  const priceFields = window.GetFieldsByType(PRICE_FIELD_TYPES);
+  const unavailableIds = savedIds.filter(
+    (savedId) => !priceFields.some(({id}) => String(id) === savedId),
   );
 
-  // Settings saved before 2.0.0 have the format 'field_<form_id>_<field_id>'.
-  const savedValue = String(field.selectedPriceField || '');
-  const priceFieldId = savedValue.split('_').pop();
-  dropdown.value = priceFieldId;
-  if (dropdown.selectedIndex >= 0) {
-    return;
+  list.replaceChildren(
+    ...priceFields.map((priceField) =>
+      createPriceFieldChoice(
+        String(priceField.id),
+        window.GetLabel(priceField) || `Field ${priceField.id}`,
+        savedIds.includes(String(priceField.id)),
+      ),
+    ),
+    ...unavailableIds.map((id) =>
+      createPriceFieldChoice(id, getUnavailableReason(id), true),
+    ),
+  );
+}
+
+/**
+ * Creates a checkbox for the Price Field setting, with the markup of the other checkbox lists in the form editor.
+ * @param {string} fieldId The ID of the price field.
+ * @param {string} text The text beside the checkbox.
+ * @param {boolean} isTicked Whether the field is part of the donation.
+ * @returns {HTMLLIElement} The list item.
+ */
+function createPriceFieldChoice(fieldId, text, isTicked) {
+  const checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  checkbox.id = `selected_price_field_choice_${fieldId}`;
+  checkbox.value = fieldId;
+  checkbox.checked = isTicked;
+
+  const label = document.createElement('label');
+  label.htmlFor = checkbox.id;
+  label.className = 'inline';
+  label.textContent = text;
+
+  const item = document.createElement('li');
+  item.append(checkbox, label);
+
+  return item;
+}
+
+/**
+ * Explains why a saved price field cannot be used.
+ * @param {string} fieldId The ID of the saved field.
+ * @returns {string} The reason.
+ */
+function getUnavailableReason(fieldId) {
+  const field = window.GetFieldById(fieldId);
+
+  return field
+    ? `Not a Product or Total field, untick to remove (${window.GetLabel(field) || `ID ${fieldId}`})`
+    : `Field deleted, untick to remove (ID ${fieldId})`;
+}
+
+/**
+ * Saves the ticked price fields.
+ * A Total field already includes every product, so it cannot be combined with another field.
+ * @param {HTMLInputElement} changedCheckbox The checkbox that was ticked or unticked.
+ * @returns {void}
+ */
+function setPriceFields(changedCheckbox) {
+  const isTotal = ({value}) => 'total' === window.GetFieldById(value)?.type;
+  const checkboxes = Array.from(
+    changedCheckbox.closest('ul').querySelectorAll('input'),
+  );
+
+  if (changedCheckbox.checked) {
+    checkboxes
+      .filter((checkbox) => checkbox !== changedCheckbox)
+      .filter((checkbox) => isTotal(changedCheckbox) || isTotal(checkbox))
+      .forEach((checkbox) => {
+        checkbox.checked = false;
+      });
   }
 
-  const savedField = window.GetFieldById(priceFieldId);
-  const unavailableReason = savedField
-    ? `Not a Product or Total field, select another (${window.GetLabel(savedField) || `ID ${priceFieldId}`})`
-    : `Field deleted, select another (ID ${priceFieldId})`;
-  dropdown.add(new Option(unavailableReason, savedValue, false, true));
+  window.SetFieldProperty(
+    'selectedPriceField',
+    checkboxes.filter(({checked}) => checked).map(({value}) => value),
+  );
 }
 
 window.gform.addAction(

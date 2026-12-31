@@ -34,16 +34,26 @@ composer require itinerisltd/gf-giftaid-field
 
 ### Choosing the Price Field
 
-The Gift Aid field has a **Price Field** setting, which tells it where to find the donation amount. Set it to one of these Gravity Forms fields:
+The Gift Aid field has a **Price Field** setting, which tells it where to find the donation amount. Tick the Gravity Forms fields that make up the donation:
 
-- [Product](https://docs.gravityforms.com/product/): the field where the donor chooses or enters their donation.
-- [Total](https://docs.gravityforms.com/total/): use this when the donation is the total of the whole form.
+- [Product](https://docs.gravityforms.com/product/): a field where the donor chooses or enters their donation. You can tick more than one, and their totals are added together.
+- [Total](https://docs.gravityforms.com/total/): use this when the donation is the total of the whole form. It already includes every product, so ticking it unticks the other fields.
 
-The setting only lists these two types of field. If a form already uses another type, the Gift Aid text stays at £0.00 until you choose one of these.
+For example, a form sells event tickets and also takes a donation:
 
-If your form uses an [Option](https://docs.gravityforms.com/option/) field to add paid extras to a Product field, set **Price Field** to the Product field. The Gift Aid text includes the extras. For example, a £20 donation with a £5 T-shirt shows £25.00.
+- Adult ticket
+- £10 donation
+- £20 donation
+- Other donation amount
+- Total
 
-If **Price Field** is not set, the Gift Aid text uses the first Product field where the donor has typed an amount.
+Tick the three donation fields. The Gift Aid text then adds up the donations and leaves out the ticket.
+
+The setting only lists Product and Total fields. A ticked field that is deleted, or is of another type, stays in the list with the reason until you untick it, and counts as £0.00.
+
+If your form uses an [Option](https://docs.gravityforms.com/option/) field to add paid extras to a Product field, tick the Product field. The Gift Aid text includes the extras. For example, a £20 donation with a £5 T-shirt shows £25.00.
+
+If nothing is ticked, the Gift Aid text uses the first Product field where the donor has typed an amount.
 
 ### Styling
 
@@ -92,6 +102,7 @@ The HTML of the field follows the Gravity Forms markup style. If your theme or s
 - The field container, `.gfield--type-gift_aid`, is a `fieldset`, not a `div`. It has the background, padding, corner radius and text colour.
 - The field label is a visually hidden `legend`, which names the field for screen readers. The logo has empty alt text.
 - A description below the checkbox is outside `.ginput_container_gift_aid`, as in other Gravity Forms fields.
+- The `selectedPriceField` setting is saved as a list of field IDs when someone changes it, and `data-selected-price-field-id` can hold several IDs, such as `2,3`. Update custom code that expects a single ID.
 - To override the box or the description, see [Styling](#styling).
 - Forms with legacy markup turned on are not supported.
 - The input name, the saved value and the `--gf-giftaid-*` custom properties are the same.

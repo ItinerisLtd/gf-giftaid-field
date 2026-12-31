@@ -112,26 +112,46 @@ function giftAid(array $settings = []): array
 function formFields(): array
 {
     $donation = product(PRICE_FIELD_ID, 'Donation', 'price', amountLink());
+    $raffle = product(2, 'Raffle', 'price');
+    $donationWithOption = [
+        fixedPriceProduct(PRICE_FIELD_ID, 'Donation', '£20.00'),
+        [
+            'id' => 2,
+            'type' => 'option',
+            'inputType' => 'checkbox',
+            'label' => 'Extras',
+            'productField' => PRICE_FIELD_ID,
+            'enablePrice' => true,
+            'choices' => [['text' => 'T-shirt', 'value' => 'T-shirt', 'price' => '£5.00']],
+            'inputs' => [['id' => '2.1', 'label' => 'T-shirt']],
+        ],
+    ];
+    $conditionalDonation = [
+        [
+            'id' => 2,
+            'type' => 'radio',
+            'label' => 'When will you donate?',
+            'choices' => [
+                ['text' => 'Today', 'value' => 'Today'],
+                ['text' => 'Another day', 'value' => 'Another day'],
+            ],
+        ],
+        [
+            ...fixedPriceProduct(PRICE_FIELD_ID, 'Donation', '£40.00'),
+            'conditionalLogic' => [
+                'actionType' => 'show',
+                'logicType' => 'all',
+                'rules' => [['fieldId' => 2, 'operator' => 'is', 'value' => 'Today']],
+            ],
+        ],
+    ];
 
     return [
         'amount' => [$donation, giftAid()],
         'radio' => [product(PRICE_FIELD_ID, 'Donation', 'radio', [...amountChoices(), ...amountLink()]), giftAid()],
         'dropDown' => [product(PRICE_FIELD_ID, 'Donation', 'select', [...amountChoices(), ...amountLink()]), giftAid()],
         'quantity' => [fixedPriceProduct(PRICE_FIELD_ID, 'Ticket', '£10.00', true), giftAid()],
-        'option' => [
-            fixedPriceProduct(PRICE_FIELD_ID, 'Donation', '£20.00'),
-            [
-                'id' => 2,
-                'type' => 'option',
-                'inputType' => 'checkbox',
-                'label' => 'Extras',
-                'productField' => PRICE_FIELD_ID,
-                'enablePrice' => true,
-                'choices' => [['text' => 'T-shirt', 'value' => 'T-shirt', 'price' => '£5.00']],
-                'inputs' => [['id' => '2.1', 'label' => 'T-shirt']],
-            ],
-            giftAid(),
-        ],
+        'option' => [...$donationWithOption, giftAid()],
         'total' => [
             ['id' => PRICE_FIELD_ID, 'type' => 'total', 'label' => 'Total'],
             product(2, 'Donation', 'price'),
@@ -145,32 +165,38 @@ function formFields(): array
             ['id' => 3, 'type' => 'page', 'pageNumber' => 2],
             ['id' => 4, 'type' => 'text', 'label' => 'Name', 'pageNumber' => 2],
         ],
-        'conditional' => [
-            [
-                'id' => 2,
-                'type' => 'radio',
-                'label' => 'When will you donate?',
-                'choices' => [
-                    ['text' => 'Today', 'value' => 'Today'],
-                    ['text' => 'Another day', 'value' => 'Another day'],
-                ],
-            ],
-            [
-                ...fixedPriceProduct(PRICE_FIELD_ID, 'Donation', '£40.00'),
-                'conditionalLogic' => [
-                    'actionType' => 'show',
-                    'logicType' => 'all',
-                    'rules' => [['fieldId' => 2, 'operator' => 'is', 'value' => 'Today']],
-                ],
-            ],
-            giftAid(),
+        'conditional' => [...$conditionalDonation, giftAid()],
+        'severalProducts' => [
+            fixedPriceProduct(PRICE_FIELD_ID, 'Adult ticket', '£15.00'),
+            product(2, 'Regular donation', 'price', amountLink()),
+            product(3, 'Extra donation', 'price', ['allowsPrepopulate' => true, 'inputName' => 'extra']),
+            ['id' => 4, 'type' => 'total', 'label' => 'Total'],
+            giftAid(['selectedPriceField' => ['2', '3']]),
         ],
+        'severalOptions' => [
+            ...$donationWithOption,
+            fixedPriceProduct(3, 'Sponsored meal', '£10.00', true),
+            giftAid(['selectedPriceField' => ['1', '3']]),
+        ],
+        'severalConditional' => [
+            ...$conditionalDonation,
+            product(3, 'Extra donation', 'price'),
+            giftAid(['selectedPriceField' => ['1', '3']]),
+        ],
+        'severalDeleted' => [$donation, $raffle, giftAid(['selectedPriceField' => ['1', '99']])],
+        'severalWithTotal' => [
+            $donation,
+            fixedPriceProduct(2, 'Entry fee', '£10.00'),
+            ['id' => 3, 'type' => 'total', 'label' => 'Total'],
+            giftAid(['selectedPriceField' => ['1', '3']]),
+        ],
+        'noneTicked' => [$raffle, $donation, giftAid(['selectedPriceField' => []])],
         'first' => [$donation, giftAid()],
         'second' => [
             [...$donation, 'id' => SECOND_FORM_PRICE_FIELD_ID],
             giftAid(['selectedPriceField' => (string) SECOND_FORM_PRICE_FIELD_ID]),
         ],
-        'oldSetting' => [product(2, 'Raffle', 'price'), $donation, giftAid(['selectedPriceField' => 'field_999999_1'])],
+        'oldSetting' => [$raffle, $donation, giftAid(['selectedPriceField' => 'field_999999_1'])],
         'entry' => [$donation, giftAid()],
         'entryEdit' => [$donation, giftAid()],
         'styling' => [$donation, giftAid(['description' => 'Gift Aid is reclaimed from your tax.'])],
@@ -183,12 +209,25 @@ function formFields(): array
         ],
         'editorPriceField' => [
             $donation,
-            ['id' => 2, 'type' => 'text', 'label' => 'Name'],
-            ['id' => 3, 'type' => 'total', 'label' => 'Total'],
+            $raffle,
+            ['id' => 3, 'type' => 'text', 'label' => 'Name'],
+            ['id' => 4, 'type' => 'total', 'label' => 'Total'],
             giftAid(['selectedPriceField' => '']),
         ],
         'editorAdded' => [$donation, giftAid()],
-        'editorDeleted' => [$donation, product(2, 'Raffle', 'price'), giftAid()],
+        'editorDeleted' => [$donation, $raffle, giftAid()],
+        'editorDuplicate' => [$donation, $raffle, giftAid(['selectedPriceField' => ['1', '2']])],
+        'editorKeyboard' => [$donation, $raffle, ['id' => 3, 'type' => 'total', 'label' => 'Total'], giftAid()],
+        'editorNoProducts' => [giftAid(['selectedPriceField' => ''])],
+        'editorSameLabel' => [$donation, product(2, 'Donation', 'price'), giftAid(['selectedPriceField' => ''])],
+        'editorSingleId' => [$donation, giftAid()],
+        'editorTotals' => [
+            $donation,
+            $raffle,
+            ['id' => 3, 'type' => 'total', 'label' => 'Total'],
+            ['id' => 4, 'type' => 'total', 'label' => 'Second total'],
+            giftAid(['selectedPriceField' => ['1', '99']]),
+        ],
         'editorLabels' => [$donation, giftAid()],
         'editorRepeater' => [
             $donation,
@@ -234,6 +273,12 @@ function pageForms(): array
         'ajax' => ['ajax'],
         'multiPage' => ['multiPage'],
         'conditional' => ['conditional'],
+        'severalProducts' => ['severalProducts'],
+        'severalOptions' => ['severalOptions'],
+        'severalConditional' => ['severalConditional'],
+        'severalDeleted' => ['severalDeleted'],
+        'severalWithTotal' => ['severalWithTotal'],
+        'noneTicked' => ['noneTicked'],
         'twoForms' => ['first', 'second'],
         'oldSetting' => ['oldSetting'],
         'entry' => ['entry'],
