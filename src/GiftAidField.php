@@ -85,11 +85,6 @@ class GiftAidField extends GF_Field
         ];
     }
 
-    public function is_value_submission_array(): bool
-    {
-        return true;
-    }
-
     public function get_field_css_class(): string
     {
         return 'gfield--type-choice';
