@@ -85,3 +85,31 @@ test('the entry screen shows whether the donor accepted', async ({
   ).toBeVisible();
   await expect(entryValue(adminPage, 'Gift Aid')).toBeHidden();
 });
+
+test('an administrator can add and remove the acceptance when editing an entry', async ({
+  page,
+  adminPage,
+}) => {
+  const checkbox = adminPage.getByRole('checkbox', {
+    name: 'Yes, please claim Gift Aid',
+  });
+  const form = await openForm(page, 'entryEdit');
+  await form.getByLabel('Donation').fill('20');
+  await submit(page, form);
+  await openLatestEntry(adminPage, 'entryEdit');
+  await expect(entryValue(adminPage, 'Gift Aid')).toBeHidden();
+
+  await adminPage.getByRole('button', {name: 'Edit', exact: true}).click();
+  await checkbox.check();
+  await adminPage.getByRole('button', {name: 'Update', exact: true}).click();
+  await expect(entryValue(adminPage, 'Gift Aid')).toHaveText('Yes');
+
+  await adminPage.getByRole('button', {name: 'Edit', exact: true}).click();
+  await expect(checkbox).toBeChecked();
+  await checkbox.uncheck();
+  await adminPage.getByRole('button', {name: 'Update', exact: true}).click();
+  await expect(
+    adminPage.getByRole('button', {name: 'Edit', exact: true}),
+  ).toBeVisible();
+  await expect(entryValue(adminPage, 'Gift Aid')).toBeHidden();
+});

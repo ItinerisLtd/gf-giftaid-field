@@ -9,50 +9,51 @@ function SetDefaultValues_gift_aid(field) {
 }
 
 /**
- * Adapts the label placement setting for Gift Aid fields.
- * The logo replaces the label, so the label visibility control is hidden.
- * The description is below the checkbox unless the field says otherwise, so the form setting option is hidden.
- * Gravity Forms only offers description placement when labels are top aligned, so otherwise the whole setting is hidden.
- * @param {Array} settings The selected field, followed by the current form.
+ * Leaves only the description placement in the label placement setting of Gift Aid fields.
+ * Their label is always hidden, so the visibility control and the warning about hidden labels do not apply.
+ * Their description does not follow the form setting, so that option is hidden.
+ * @param {Array} settings The selected field.
  * @returns {void}
  */
-function adaptLabelPlacementSetting([field, form]) {
-  const setting = document.querySelector('.label_placement_setting');
-  const descriptionPlacement = document.getElementById(
-    'field_description_placement',
-  );
-  if (
-    !(setting instanceof HTMLElement) ||
-    !(descriptionPlacement instanceof HTMLSelectElement)
-  ) {
-    return;
-  }
-
+function adaptLabelPlacementSetting([field]) {
   const isGiftAid = 'gift_aid' === field.type;
 
-  setting
+  document
     .querySelectorAll(
       'label[for="field_label_placement"], #field_label_placement',
     )
     .forEach((element) => {
       element.style.display = isGiftAid ? 'none' : '';
     });
-  descriptionPlacement
-    .querySelectorAll('option[value=""]')
+  document
+    .querySelectorAll('#field_description_placement option[value=""]')
     .forEach((option) => {
       option.hidden = isGiftAid;
       option.disabled = isGiftAid;
     });
 
-  if (!isGiftAid) {
+  if (isGiftAid) {
+    window.ResetFieldAccessibilityWarning('label_placement_setting');
+  }
+}
+
+/**
+ * Refreshes the preview when the Required setting of a Gift Aid field changes.
+ * Gravity Forms only updates the required text in the label, which is hidden here, and not beside the checkbox.
+ * It also sets the property to its current value, such as before each change made with the keyboard, which is ignored.
+ * @param {string} name The name of the property that was set.
+ * @param {Object} field The field.
+ * @param {boolean} value The new value.
+ * @param {boolean|string|undefined} previousValue The value before it was set.
+ * @returns {void}
+ */
+function refreshRequiredPreview(name, field, value, previousValue) {
+  if ('isRequired' !== name || 'gift_aid' !== field.type) {
     return;
   }
 
-  descriptionPlacement.value = field.descriptionPlacement || 'below';
-
-  const labelPlacement = field.labelPlacement || form.labelPlacement;
-  if (['left_label', 'right_label'].includes(labelPlacement)) {
-    setting.style.display = 'none';
+  if (Boolean(value) !== Boolean(previousValue)) {
+    window.RefreshSelectedFieldPreview();
   }
 }
 
@@ -101,3 +102,4 @@ window.gform.addAction(
   adaptLabelPlacementSetting,
 );
 window.gform.addAction('gform_post_load_field_settings', fillPriceFieldSetting);
+window.gform.addAction('gform_post_set_field_property', refreshRequiredPreview);

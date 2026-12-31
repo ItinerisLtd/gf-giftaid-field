@@ -1,12 +1,13 @@
 import {expect, type Locator, type Page} from '@playwright/test';
 import {
   editGiftAidField,
-  giftAidGroup,
+  openFormEditor,
   selectGiftAidField,
   test,
 } from './helpers';
 
 const DESCRIPTION = 'Gift Aid is reclaimed from your tax.';
+const GIFT_AID_FIELD_ID = 9;
 
 test('the Price Field setting lists the Product and Total fields, and keeps the choice', async ({
   adminPage: page,
@@ -145,13 +146,88 @@ test('the description placement moves the description in the preview', async ({
   const placement = page.getByRole('combobox', {
     name: 'Description Placement',
   });
-  const preview = giftAidGroup(page);
+  const preview = fieldPreview(page, GIFT_AID_FIELD_ID);
 
   await placement.selectOption('Above inputs');
   await expect.poll(() => descriptionPosition(preview)).toBe('above');
 
   await placement.selectOption('Below inputs');
   await expect.poll(() => descriptionPosition(preview)).toBe('below');
+});
+
+test('the checkbox cannot be ticked in the preview', async ({
+  adminPage: page,
+}) => {
+  await editGiftAidField(page, 'editorDescription');
+  await expect(
+    fieldPreview(page, GIFT_AID_FIELD_ID).getByRole('checkbox'),
+  ).toBeDisabled();
+});
+
+test('the Required setting updates the text beside the checkbox once per change, and is saved', async ({
+  adminPage: page,
+}) => {
+  let refreshCount = 0;
+  page.on('request', (request) => {
+    if (request.postData()?.includes('action=rg_refresh_field_preview')) {
+      refreshCount++;
+    }
+  });
+  const required = page.getByRole('checkbox', {name: /^Required/});
+  // Gravity Forms hides the checkbox itself behind a styled label.
+  const requiredSwitch = page.locator('label[for="field_required"]');
+  const checkbox = fieldPreview(page, GIFT_AID_FIELD_ID).getByRole('checkbox');
+  await editGiftAidField(page, 'editorRequired');
+  await expect(checkbox).toHaveAccessibleName('Yes, please claim Gift Aid');
+
+  await requiredSwitch.click();
+  await expect(checkbox).toHaveAccessibleName(
+    'Yes, please claim Gift Aid (Required)',
+  );
+  await requiredSwitch.click();
+  await expect(checkbox).toHaveAccessibleName('Yes, please claim Gift Aid');
+  await required.press('Space');
+  await expect(checkbox).toHaveAccessibleName(
+    'Yes, please claim Gift Aid (Required)',
+  );
+
+  await saveForm(page);
+  expect(refreshCount).toBe(3);
+  await editGiftAidField(page, 'editorRequired');
+  await expect(required).toBeChecked();
+});
+
+test('a new field hides its label before the form is saved', async ({
+  adminPage: page,
+}) => {
+  await openFormEditor(page, 'editorNewField');
+  await page.getByRole('tab', {name: 'Add Fields'}).click();
+  await page.getByRole('button', {name: 'Gift aid field', exact: true}).click();
+
+  const label = fieldPreview(page, 2).locator('legend');
+  await expect(label).toContainText('Gift Aid');
+  await expect
+    .poll(async () => (await label.boundingBox())?.width)
+    .toBeLessThanOrEqual(1);
+});
+
+test('the hidden label warning is for other field types only', async ({
+  adminPage: page,
+}) => {
+  const warning = page.getByText('Hiding the label can make it difficult');
+  await openFormEditor(page, 'editorHiddenLabel');
+  await fieldPreview(page, 2).click();
+  await page.getByRole('tab', {name: 'Appearance'}).click();
+  await expect(warning).toBeVisible();
+
+  await selectGiftAidField(page);
+  await expect(
+    page.getByRole('combobox', {name: 'Description Placement'}),
+  ).toBeVisible();
+  await expect(warning).toHaveCount(0);
+
+  await fieldPreview(page, 2).click();
+  await expect(warning).toBeVisible();
 });
 
 function priceFieldChoices(page: Page): Locator {

@@ -12,6 +12,7 @@
 
 - [Minimum Requirements](#minimum-requirements)
 - [Installation](#installation)
+- [Upgrading to 2.0.0](#upgrading-to-200)
 - [Testing](#testing)
 - [Credits](#credits)
 - [Releasing](#releasing)
@@ -46,7 +47,7 @@ If **Price Field** is not set, the Gift Aid text uses the first Product field wh
 
 ### Styling
 
-The field includes its own [stylesheet](public/css/gf-giftaid-field.css). To customise it, set CSS custom properties on the field or a parent element. For example, to style only form 12:
+The field includes its own [stylesheet](public/css/gf-giftaid-field.css), which also works on sites that turn off the Gravity Forms stylesheets. To customise it, set CSS custom properties on the field or a parent element. For example, to style only form 12:
 
 ```css
 #gform_wrapper_12 {
@@ -55,6 +56,45 @@ The field includes its own [stylesheet](public/css/gf-giftaid-field.css). To cus
   --gf-giftaid-summary-color: #075985;
 }
 ```
+
+The properties work wherever your stylesheet loads. For any other style, use a selector that wins even when your stylesheet loads before the field's. These work in both Gravity Forms themes:
+
+```css
+/* The box */
+.gform_wrapper .gform_fields .gfield.gfield--type-gift_aid {
+  border: 1px solid #075985;
+}
+
+/* The description */
+.gform_wrapper
+  .gform_fields
+  .gfield.gfield--type-gift_aid
+  .gfield_description:not(.validation_message) {
+  font-size: 1rem;
+}
+```
+
+## Upgrading to 2.0.0
+
+The HTML of the field follows the Gravity Forms markup style. If your theme or scripts use the old names, replace them. The old names no longer exist.
+
+| Before 2.0.0                                | From 2.0.0                                                                                                                                                         |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `.gift-box-wrapper` and `.gf-giftaid-field` | `.gfield--type-gift_aid` for the box styles and the custom properties, or `.ginput_container_gift_aid` for the element around the logo, donation text and checkbox |
+| `.giftaid-logo`                             | `.gfield_gift_aid_logo`                                                                                                                                            |
+| `.description`                              | `.gfield_gift_aid_summary`                                                                                                                                         |
+| `.gift-box-form-wrapper`                    | `.gfield_gift_aid_choice`                                                                                                                                          |
+| `.details-description`                      | `.gfield_description`                                                                                                                                              |
+| `#gift-check-<form>-<field>`                | `#input_<form>_<field>_1`, or `#input_<field>_1` in the form editor and entry screen                                                                               |
+| `#giftaid_logo_<form>_<field>`              | None, use `.gfield_gift_aid_logo`                                                                                                                                  |
+
+- The checkbox and its label are in a `.gchoice` element, inside `.gfield_gift_aid_choice`. The `.ginput_container_checkbox` and `.gchoice_<field>` classes are removed, and so is the `input_<form>_<field>` ID of the element around the checkbox.
+- The field container, `.gfield--type-gift_aid`, is a `fieldset`, not a `div`. It has the background, padding, corner radius and text colour.
+- The field label is a visually hidden `legend`, which names the field for screen readers. The logo has empty alt text.
+- A description below the checkbox is outside `.ginput_container_gift_aid`, as in other Gravity Forms fields.
+- To override the box or the description, see [Styling](#styling).
+- Forms with legacy markup turned on are not supported.
+- The input name, the saved value and the `--gf-giftaid-*` custom properties are the same.
 
 ## Testing
 
