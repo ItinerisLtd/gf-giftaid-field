@@ -110,7 +110,7 @@ The HTML of the field follows the Gravity Forms markup style. If your theme or s
 The saved value of a ticked checkbox is `1`, not `Yes`. An unticked one is still saved as blank. The update changes existing entries the first time that the site loads, so back up the database first.
 
 - The entry list, entry view, printed entries and CSV export show `No` for an unticked checkbox, including in entries from before the form had the field. Emails, merge tags and add-on feeds stay blank.
-- Saved filters, conditional logic rules, custom code and webhooks that look for a saved `Yes` need `1`. The `:value` merge tag modifier also gives `1`.
+- Saved filters, conditional logic rules, custom code and webhooks that look for a saved `Yes` need `1`. The `:value` merge tag modifier, including `{all_fields:value}`, also gives `1`. So does a Webhooks feed that sends all fields.
 - Integrations that submit the form must send `1`. An old `Yes` is also accepted, and anything else is saved as blank.
 - With the Gravity Forms Encrypted Fields plugin, Stripe feeds get `1` instead of `Yes`. So do all add-on feeds if its option to pass decrypted values to add-ons is on.
 - Encrypted entries, and entries imported after the update, can still hold `Yes`. They show correctly, but the entry filter does not count them as `Yes`.

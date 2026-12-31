@@ -277,6 +277,23 @@ class GiftAidField extends GF_Field
     }
 
     /**
+     * {all_fields:value} gives the saved value, as for the choice fields of Gravity Forms.
+     *
+     * @param string|array $value
+     * @param array        $entry
+     * @param bool         $use_text
+     * @param string       $format
+     */
+    public function get_value_all_fields_merge_tag($value, $entry, $use_text, $format): string
+    {
+        if ($use_text) {
+            return parent::get_value_all_fields_merge_tag($value, $entry, $use_text, $format);
+        }
+
+        return 'html' === $format ? esc_html((string) $value) : (string) $value;
+    }
+
+    /**
      * The 'value' modifier gives the saved value.
      *
      * @param string|array $value

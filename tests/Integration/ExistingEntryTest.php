@@ -58,6 +58,7 @@ it('gives Yes or a blank to merge tags, add-ons and the personal data export', f
 ]);
 
 it('lists the field and its section in {all_fields} only for a donor who accepted', function (
+    string $mergeTag,
     string $value,
     string $expected,
 ): void {
@@ -65,12 +66,14 @@ it('lists the field and its section in {all_fields} only for a donor who accepte
         ['id' => 3, 'type' => 'section', 'label' => 'Tax'],
         ['id' => GIFT_AID_FIELD_ID, 'type' => 'gift_aid', 'label' => 'Gift Aid', 'checkboxLabel' => LONG_DECLARATION],
     ]);
-    $text = replaceMergeTags('{all_fields}', $formId, createEntry($formId, $value), 'text');
+    $text = replaceMergeTags($mergeTag, $formId, createEntry($formId, $value), 'text');
 
     expect(trim($text, "- \n"))->toBe($expected);
 })->with([
-    'accepted' => [ACCEPTED_VALUE, "Tax\n\nGift Aid: Yes"],
-    'declined' => ['', ''],
+    'accepted' => ['{all_fields}', ACCEPTED_VALUE, "Tax\n\nGift Aid: Yes"],
+    'accepted, saved value' => ['{all_fields:value}', ACCEPTED_VALUE, "Tax\n\nGift Aid: 1"],
+    'declined' => ['{all_fields}', '', ''],
+    'declined, saved value' => ['{all_fields:value}', '', ''],
 ]);
 
 it('escapes the answer for each format', function (string $format, string $expected): void {
