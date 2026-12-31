@@ -4,7 +4,7 @@
  * Plugin URI:        https://www.itineris.co.uk/
  * Description:       Gift aid field for Gravity Forms
  * x-release-please-start-version
- * Version:           1.0.5
+ * Version:           2.0.0
  * x-release-please-end
  * Author:            Itineris Limited
  * Author URI:        https://www.itineris.co.uk/

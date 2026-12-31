@@ -11,7 +11,7 @@ use function method_exists;
 
 class GfGiftAidField
 {
-    public const VERSION = '1.0.5'; // x-release-please-version.
+    public const VERSION = '2.0.0'; // x-release-please-version.
 
     public static function run(): void
     {
