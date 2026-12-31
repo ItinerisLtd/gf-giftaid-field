@@ -190,6 +190,11 @@ function formFields(): array
             ['id' => 3, 'type' => 'total', 'label' => 'Total'],
             giftAid(['selectedPriceField' => ['1', '3']]),
         ],
+        'severalRepeater' => [
+            $donation,
+            repeater(2, 'Guests', [product(3, 'Guest donation', 'price'), product(4, 'Guest ticket', 'price')]),
+            giftAid(['selectedPriceField' => ['1', '3']]),
+        ],
         'noneTicked' => [$raffle, $donation, giftAid(['selectedPriceField' => []])],
         'first' => [$donation, giftAid()],
         'second' => [
@@ -276,6 +281,7 @@ function pageForms(): array
         'severalProducts' => ['severalProducts'],
         'severalOptions' => ['severalOptions'],
         'severalConditional' => ['severalConditional'],
+        'severalRepeater' => ['severalRepeater'],
         'severalDeleted' => ['severalDeleted'],
         'severalWithTotal' => ['severalWithTotal'],
         'noneTicked' => ['noneTicked'],

@@ -118,6 +118,29 @@ test('a donation product hidden by conditional logic is left out', async ({
   await expectAmounts(form, '£20.00', '£25.00');
 });
 
+test('every row of a donation product in a repeater is counted', async ({
+  page,
+}) => {
+  // Removing a row asks for confirmation.
+  page.on('dialog', (dialog) => dialog.accept());
+  const form = await openForm(page, 'severalRepeater');
+  // The repeater also has a hidden row, which it copies to add a new one.
+  const donations = form.getByLabel('Guest donation').filter({visible: true});
+  const tickets = form.getByLabel('Guest ticket').filter({visible: true});
+  await form.getByLabel('Donation', {exact: true}).fill('10');
+  await donations.fill('20');
+  await tickets.fill('5');
+  await expectAmounts(form, '£30.00', '£37.50');
+
+  await form.getByRole('button', {name: 'Add'}).click();
+  await donations.nth(1).fill('40');
+  await tickets.nth(1).fill('5');
+  await expectAmounts(form, '£70.00', '£87.50');
+
+  await form.getByRole('button', {name: 'Remove'}).last().click();
+  await expectAmounts(form, '£30.00', '£37.50');
+});
+
 test('a deleted Price Field counts as zero', async ({page}) => {
   const form = await openForm(page, 'severalDeleted');
   await form.getByLabel('Raffle').fill('5');
