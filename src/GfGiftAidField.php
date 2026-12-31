@@ -27,7 +27,7 @@ class GfGiftAidField
     }
 
     /**
-     * Custom field to enable the user to choose where they would like to pull the total value from.
+     * Custom field to enable the user to choose which fields make up the donation.
      */
     public static function addSelectedPriceFieldSetting(int $position): void
     {
@@ -37,16 +37,23 @@ class GfGiftAidField
 
         ?>
         <li class="selected_price_field_setting field_setting">
-            <label for="selected_price_field_dropdown" class="section_label">
-                <?php esc_html_e('Price Field', 'itineris-gf-giftaid-field'); ?>
-            </label>
-
-            <select
-                id="selected_price_field_dropdown"
-                onchange="SetFieldProperty('selectedPriceField', this.value);"
-            >
-                <option value=""><?php esc_html_e('Select a field', 'itineris-gf-giftaid-field'); ?></option>
-            </select>
+            <fieldset aria-describedby="selected_price_field_description">
+                <legend class="section_label">
+                    <?php esc_html_e('Price Field', 'itineris-gf-giftaid-field'); ?>
+                </legend>
+                <ul id="selected_price_field_list" onchange="setPriceFields(event.target);"></ul>
+                <div id="selected_price_field_description">
+                    <small>
+                        <?php
+                        esc_html_e(
+                            // phpcs:ignore Generic.Files.LineLength.TooLong
+                            'Tick every Product field that is part of the donation, or the Total field for the whole form. If nothing is ticked, the first Product field where the donor types an amount is used.',
+                            'itineris-gf-giftaid-field',
+                        );
+                        ?>
+                    </small>
+                </div>
+            </fieldset>
         </li>
         <?php
     }

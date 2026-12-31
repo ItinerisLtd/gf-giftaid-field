@@ -9,26 +9,83 @@ import {
 const DESCRIPTION = 'Gift Aid is reclaimed from your tax.';
 const GIFT_AID_FIELD_ID = 9;
 
-test('the Price Field setting lists the Product and Total fields, and keeps the choice', async ({
+test('the Price Field setting saves several products', async ({
   adminPage: page,
 }) => {
   await editGiftAidField(page, 'editorPriceField');
-  const priceField = page.getByLabel('Price Field');
-  const selected = priceField.locator('option:checked');
-  await expect(priceField).toBeVisible();
-  await expect(priceField.locator('option:not([value=""])')).toHaveText([
+  await expect(priceFieldSetting(page)).toHaveAccessibleDescription(
+    /If nothing is ticked, the first Product field/,
+  );
+  await expect(priceFieldChoices(page)).toHaveText([
     'Donation',
+    'Raffle',
     'Total',
   ]);
+  await expect(tickedPriceFields(page)).toHaveCount(0);
 
-  await priceField.selectOption('Total');
+  await clickPriceField(page, 'Donation');
+  await clickPriceField(page, 'Raffle');
   await saveForm(page);
 
   await editGiftAidField(page, 'editorPriceField');
-  await expect(selected).toHaveText('Total');
+  await expect(tickedPriceFields(page)).toHaveText(['Donation', 'Raffle']);
+
+  await clickPriceField(page, 'Donation');
+  await clickPriceField(page, 'Raffle');
+  await saveForm(page);
+
+  await editGiftAidField(page, 'editorPriceField');
+  await expect(tickedPriceFields(page)).toHaveCount(0);
+  expect(await savedPriceField(page)).toEqual([]);
 });
 
-test('a product added in the editor can be the Price Field before the form is saved', async ({
+test('a Total field cannot be combined with another Price Field', async ({
+  adminPage: page,
+}) => {
+  const message = 'Field deleted, untick to remove (ID 99)';
+  await editGiftAidField(page, 'editorTotals');
+  await expect(tickedPriceFields(page)).toHaveText(['Donation', message]);
+
+  await clickPriceField(page, 'Raffle');
+  await expect(tickedPriceFields(page)).toHaveText([
+    'Donation',
+    'Raffle',
+    message,
+  ]);
+
+  await clickPriceField(page, 'Total');
+  await expect(tickedPriceFields(page)).toHaveText(['Total']);
+
+  await clickPriceField(page, 'Second total');
+  await expect(tickedPriceFields(page)).toHaveText(['Second total']);
+
+  await clickPriceField(page, 'Donation');
+  await expect(tickedPriceFields(page)).toHaveText(['Donation']);
+  expect(await savedPriceField(page)).toEqual(['1']);
+});
+
+test('the Price Field setting works with the keyboard', async ({
+  adminPage: page,
+}) => {
+  await editGiftAidField(page, 'editorKeyboard');
+  const donation = priceFieldCheckbox(page, 'Donation');
+  const raffle = priceFieldCheckbox(page, 'Raffle');
+  const total = priceFieldCheckbox(page, 'Total');
+
+  await donation.focus();
+  await page.keyboard.press('Tab');
+  await expect(raffle).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(raffle).toBeFocused();
+  await expect(tickedPriceFields(page)).toHaveText(['Donation', 'Raffle']);
+
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Space');
+  await expect(total).toBeFocused();
+  await expect(tickedPriceFields(page)).toHaveText(['Total']);
+});
+
+test('a product added in the editor can be a Price Field before the form is saved', async ({
   adminPage: page,
 }) => {
   await editGiftAidField(page, 'editorAdded');
@@ -43,12 +100,33 @@ test('a product added in the editor can be the Price Field before the form is sa
     'Donation',
     'Product Name',
   ]);
-  await expect(selectedPriceField(page)).toHaveText('Donation');
+  await expect(tickedPriceFields(page)).toHaveText(['Donation']);
 
-  await page.getByLabel('Price Field').selectOption('Product Name');
+  await clickPriceField(page, 'Product Name');
   await saveForm(page);
   await editGiftAidField(page, 'editorAdded');
-  await expect(selectedPriceField(page)).toHaveText('Product Name');
+  await expect(tickedPriceFields(page)).toHaveText([
+    'Donation',
+    'Product Name',
+  ]);
+});
+
+test('a duplicated Gift Aid field has its own Price Field setting', async ({
+  adminPage: page,
+}) => {
+  const copyId = GIFT_AID_FIELD_ID + 1;
+  await editGiftAidField(page, 'editorDuplicate');
+  await page.locator(`#gfield_duplicate_${GIFT_AID_FIELD_ID}`).click();
+  await fieldPreview(page, copyId).click();
+  await expect(tickedPriceFields(page)).toHaveText(['Donation', 'Raffle']);
+
+  await clickPriceField(page, 'Donation');
+  await saveForm(page);
+  await openFormEditor(page, 'editorDuplicate');
+  await fieldPreview(page, GIFT_AID_FIELD_ID).click();
+  await expect(tickedPriceFields(page)).toHaveText(['Donation', 'Raffle']);
+  await fieldPreview(page, copyId).click();
+  await expect(tickedPriceFields(page)).toHaveText(['Raffle']);
 });
 
 test('the Price Field setting follows labels changed in the editor', async ({
@@ -57,8 +135,7 @@ test('the Price Field setting follows labels changed in the editor', async ({
   await editGiftAidField(page, 'editorLabels');
   await relabelField(page, 1, 'Regular gift');
   await selectGiftAidField(page);
-  await expect(priceFieldChoices(page)).toHaveText(['Regular gift']);
-  await expect(selectedPriceField(page)).toHaveText('Regular gift');
+  await expect(tickedPriceFields(page)).toHaveText(['Regular gift']);
 
   await relabelField(page, 1, '');
   await selectGiftAidField(page);
@@ -75,10 +152,20 @@ test('the Price Field setting shows HTML in a label as text', async ({
   await expect(priceFieldChoices(page)).toHaveText([label]);
 });
 
-test('the Price Field setting reports a deleted field, and keeps it until another is chosen', async ({
+test('the Price Field setting tells products with the same label apart', async ({
   adminPage: page,
 }) => {
-  const message = 'Field deleted, select another (ID 1)';
+  await editGiftAidField(page, 'editorSameLabel');
+  await expect(priceFieldChoices(page)).toHaveText(['Donation', 'Donation']);
+
+  await priceFieldChoices(page).nth(1).getByText('Donation').click();
+  expect(await savedPriceField(page)).toEqual(['2']);
+});
+
+test('the Price Field setting reports a deleted field, and keeps it until it is unticked', async ({
+  adminPage: page,
+}) => {
+  const message = 'Field deleted, untick to remove (ID 1)';
   await editGiftAidField(page, 'editorDeleted');
   await fieldPreview(page, 1).click();
   await page
@@ -89,17 +176,16 @@ test('the Price Field setting reports a deleted field, and keeps it until anothe
 
   await selectGiftAidField(page);
   await expect(priceFieldChoices(page)).toHaveText(['Raffle', message]);
-  await expect(selectedPriceField(page)).toHaveText(message);
-
+  await clickPriceField(page, 'Raffle');
   await saveForm(page);
   await editGiftAidField(page, 'editorDeleted');
-  await expect(selectedPriceField(page)).toHaveText(message);
+  await expect(tickedPriceFields(page)).toHaveText(['Raffle', message]);
 
-  await page.getByLabel('Price Field').selectOption('Raffle');
+  await clickPriceField(page, message);
   await saveForm(page);
   await editGiftAidField(page, 'editorDeleted');
   await expect(priceFieldChoices(page)).toHaveText(['Raffle']);
-  await expect(selectedPriceField(page)).toHaveText('Raffle');
+  await expect(tickedPriceFields(page)).toHaveText(['Raffle']);
 });
 
 test('the Price Field setting lists fields inside repeaters in form order', async ({
@@ -117,26 +203,38 @@ test('the Price Field setting lists fields inside repeaters in form order', asyn
   ]);
 });
 
-test('the Price Field setting finds the field in a setting saved before 2.0.0', async ({
-  adminPage: page,
-}) => {
-  await editGiftAidField(page, 'editorOldSetting');
-  await expect(priceFieldChoices(page)).toHaveText(['Donation']);
-  await expect(selectedPriceField(page)).toHaveText('Donation');
-});
+for (const {name, description, saved, ticked} of [
+  {
+    name: 'editorSingleId',
+    description: 'a single ID',
+    saved: '1',
+    ticked: 'Donation',
+  },
+  {
+    name: 'editorOldSetting',
+    description: 'a setting saved before 2.0.0',
+    saved: 'field_999999_1',
+    ticked: 'Donation',
+  },
+  {
+    name: 'editorOtherType',
+    description: 'a field of another type',
+    saved: 2,
+    ticked: 'Not a Product or Total field, untick to remove (Name)',
+  },
+]) {
+  test(`the Price Field setting shows ${description}, and does not change it`, async ({
+    adminPage: page,
+  }) => {
+    await editGiftAidField(page, name);
+    await expect(tickedPriceFields(page)).toHaveText([ticked]);
 
-test('the Price Field setting reports a field of another type', async ({
-  adminPage: page,
-}) => {
-  const message = 'Not a Product or Total field, select another (Name)';
-  await editGiftAidField(page, 'editorOtherType');
-  await expect(priceFieldChoices(page)).toHaveText(['Donation', message]);
-  await expect(selectedPriceField(page)).toHaveText(message);
-
-  await saveForm(page);
-  await editGiftAidField(page, 'editorOtherType');
-  await expect(selectedPriceField(page)).toHaveText(message);
-});
+    await saveForm(page);
+    await editGiftAidField(page, name);
+    await expect(tickedPriceFields(page)).toHaveText([ticked]);
+    expect(await savedPriceField(page)).toBe(saved);
+  });
+}
 
 test('the description placement moves the description in the preview', async ({
   adminPage: page,
@@ -230,12 +328,47 @@ test('the hidden label warning is for other field types only', async ({
   await expect(warning).toBeVisible();
 });
 
-function priceFieldChoices(page: Page): Locator {
-  return page.getByLabel('Price Field').locator('option:not([value=""])');
+function priceFieldSetting(page: Page): Locator {
+  return page.getByRole('group', {name: 'Price Field'});
 }
 
-function selectedPriceField(page: Page): Locator {
-  return page.getByLabel('Price Field').locator('option:checked');
+function priceFieldChoices(page: Page): Locator {
+  return priceFieldSetting(page).getByRole('listitem');
+}
+
+function priceFieldCheckbox(page: Page, label: string): Locator {
+  return priceFieldSetting(page).getByRole('checkbox', {
+    name: label,
+    exact: true,
+  });
+}
+
+function tickedPriceFields(page: Page): Locator {
+  return priceFieldChoices(page).filter({
+    has: page.getByRole('checkbox', {checked: true}),
+  });
+}
+
+/**
+ * Ticks or unticks a price field by its label, as Gravity Forms hides the checkbox itself behind a styled label.
+ */
+async function clickPriceField(page: Page, label: string): Promise<void> {
+  await priceFieldSetting(page).getByText(label, {exact: true}).click();
+}
+
+/**
+ * Reads the setting as the form editor holds it, which is what is saved with the form.
+ */
+function savedPriceField(page: Page): Promise<unknown> {
+  return page.evaluate(
+    (fieldId) =>
+      (
+        window as unknown as {
+          GetFieldById: (id: number) => {selectedPriceField: unknown};
+        }
+      ).GetFieldById(fieldId).selectedPriceField,
+    GIFT_AID_FIELD_ID,
+  );
 }
 
 function fieldPreview(page: Page, fieldId: number): Locator {
