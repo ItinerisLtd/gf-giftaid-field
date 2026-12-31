@@ -251,6 +251,7 @@ function formFields(): array
             giftAid(['selectedPriceField' => 2]),
         ],
         'editorNewField' => [$donation],
+        'editorSave' => [$donation, giftAid()],
         'editorRequired' => [$donation, giftAid()],
         'editorHiddenLabel' => [
             $donation,

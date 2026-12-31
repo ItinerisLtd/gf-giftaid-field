@@ -105,7 +105,16 @@ The HTML of the field follows the Gravity Forms markup style. If your theme or s
 - The `selectedPriceField` setting is saved as a list of field IDs when someone changes it, and `data-selected-price-field-id` can hold several IDs, such as `2,3`. Update custom code that expects a single ID.
 - To override the box or the description, see [Styling](#styling).
 - Forms with legacy markup turned on are not supported.
-- The input name, the saved value and the `--gf-giftaid-*` custom properties are the same.
+- The input name and the `--gf-giftaid-*` custom properties are the same.
+
+The saved value of a ticked checkbox is `1`, not `Yes`. An unticked one is still saved as blank. The update changes existing entries the first time that the site loads, so back up the database first.
+
+- The entry list, entry view, printed entries and CSV export show `No` for an unticked checkbox, including in entries from before the form had the field. Emails, merge tags and add-on feeds stay blank.
+- Saved filters, conditional logic rules, custom code and webhooks that look for a saved `Yes` need `1`. The `:value` merge tag modifier, including `{all_fields:value}`, also gives `1`. So does a Webhooks feed that sends all fields.
+- Integrations that submit the form must send `1`. An old `Yes` is also accepted, and anything else is saved as blank.
+- With the Gravity Forms Encrypted Fields plugin, Stripe feeds get `1` instead of `Yes`. So do all add-on feeds if its option to pass decrypted values to add-ons is on.
+- Encrypted entries, and entries imported after the update, can still hold `Yes`. They show correctly, but the entry filter does not count them as `Yes`.
+- If you go back to 1.x, do not edit entries. It does not tick the checkbox for a saved `1`, so saving the entry removes the declaration.
 
 ## Testing
 

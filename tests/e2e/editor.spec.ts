@@ -1,6 +1,7 @@
 import {expect, type Locator, type Page} from '@playwright/test';
 import {
   editGiftAidField,
+  formIds,
   openFormEditor,
   selectGiftAidField,
   test,
@@ -326,6 +327,43 @@ test('the hidden label warning is for other field types only', async ({
 
   await fieldPreview(page, 2).click();
   await expect(warning).toBeVisible();
+});
+
+test('existing, duplicated and new fields survive saving, and can filter entries', async ({
+  adminPage: page,
+}) => {
+  const fields = page.locator('#gform_fields .gfield--type-gift_aid');
+  await editGiftAidField(page, 'editorSave');
+  await expect(page.locator('.choices_setting')).toBeHidden();
+  await page
+    .getByRole('button', {name: /^Gift Aid - .*duplicate this field/})
+    .click();
+  await expect(fields).toHaveCount(2);
+  await page.getByRole('tab', {name: 'Add Fields'}).click();
+  await page.getByRole('button', {name: 'Gift aid field', exact: true}).click();
+  await expect(fields).toHaveCount(3);
+  await saveForm(page);
+
+  await openFormEditor(page, 'editorSave');
+  await expect(fields).toHaveCount(3);
+  await fields.last().click();
+  await expect(priceFieldSetting(page)).toBeVisible();
+  await expect(page.locator('.choices_setting')).toBeHidden();
+
+  await page.goto(
+    `/wp-admin/admin.php?page=gf_entries&id=${formIds.editorSave}`,
+  );
+  const field = page.locator('#entry_filters .gform-filter-field');
+  const options = field.getByRole('option', {name: 'Gift Aid'});
+  await expect(options).toHaveCount(3);
+  for (const fieldId of await options.evaluateAll((elements) =>
+    elements.map((element) => (element as HTMLOptionElement).value),
+  )) {
+    await field.selectOption(fieldId);
+    await expect(
+      page.locator('#entry_filters .gform-filter-value option'),
+    ).toHaveText(['Yes']);
+  }
 });
 
 function priceFieldSetting(page: Page): Locator {

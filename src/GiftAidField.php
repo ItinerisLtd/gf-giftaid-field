@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Itineris\GfGiftaidField;
 
 use GF_Field;
+use GFCommon;
 
 use function array_keys;
 use function array_values;
 use function implode;
+use function in_array;
 use function ob_get_clean;
 use function ob_start;
 use function str_replace;
@@ -32,7 +34,12 @@ class GiftAidField extends GF_Field
         $this->descriptionPlacement = $this->descriptionPlacement ?: 'below';
 
         // The type is registered with an empty field, before translations can be loaded.
-        if (! empty($data) && '' === trim((string) $this->label)) {
+        if (empty($data)) {
+            return;
+        }
+
+        $this->choices = [['text' => __('Yes', 'itineris-gf-giftaid-field'), 'value' => '1']];
+        if ('' === trim((string) $this->label)) {
             $this->label = __('Gift Aid', 'itineris-gf-giftaid-field');
         }
     }
@@ -76,11 +83,6 @@ class GiftAidField extends GF_Field
             'conditional_logic_field_setting',
             'checkbox_label_setting',
         ];
-    }
-
-    public function is_value_submission_array(): bool
-    {
-        return true;
     }
 
     public function get_field_css_class(): string
@@ -161,7 +163,7 @@ class GiftAidField extends GF_Field
                         id="<?php echo esc_attr($checkboxId); ?>"
                         name="input_<?php echo esc_attr($id); ?>"
                         type="checkbox"
-                        value="Yes"
+                        value="1"
                         <?php if ($this->isRequired) : ?>
                             aria-required="true"
                         <?php endif; ?>
@@ -172,7 +174,7 @@ class GiftAidField extends GF_Field
                         <?php echo $this->get_tabindex(); ?>
                         <?php disabled($is_form_editor); ?>
                         <?php if (! $is_form_editor) : ?>
-                            <?php checked('Yes', $value); ?>
+                            <?php checked($this->isTicked($value)); ?>
                         <?php endif; ?>
                     >
                     <label
@@ -206,6 +208,166 @@ class GiftAidField extends GF_Field
         return $this->is_description_above($form)
             ? str_replace($this->get_description($this->description, 'gfield_description'), '', $content)
             : $content;
+    }
+
+    /**
+     * A required field needs a value that is saved as a declaration.
+     *
+     * @param int $form_id
+     */
+    public function is_value_submission_empty($form_id): bool
+    {
+        return ! $this->isTicked(rgpost("input_{$this->id}"));
+    }
+
+    /**
+     * A declaration is only saved for a value that ticks the checkbox.
+     * Integrations can send other text, such as 'No'.
+     *
+     * @param string|array $value
+     * @param array        $form
+     * @param string       $input_name
+     * @param int          $entry_id
+     * @param array        $entry
+     * @param string       $repeater_index
+     */
+    public function get_value_save_input($value, $form, $input_name, $entry_id, $entry, $repeater_index = ''): string
+    {
+        return $this->isTicked($value) ? '1' : '';
+    }
+
+    /**
+     * @param string|array $value
+     * @param array        $entry
+     * @param string       $field_id
+     * @param array        $columns
+     * @param array        $form
+     */
+    public function get_value_entry_list($value, $entry, $field_id, $columns, $form): string
+    {
+        return esc_html($this->getDisplayValue($value, true));
+    }
+
+    /**
+     * Only the entry view and the printed entry show 'No'.
+     * Gravity Forms also asks for the screen value while it builds emails, to find out whether a section is empty.
+     *
+     * @param string|array $value
+     * @param array        $entry
+     * @param bool         $use_text
+     * @param string       $format
+     * @param string       $media
+     */
+    public function get_value_entry_detail(
+        $value,
+        $entry = [],
+        $use_text = false,
+        $format = 'html',
+        $media = 'screen'
+    ): string {
+        $isEntryPage = $this->is_entry_detail() || 'print-entry' === rgget('gf_page');
+        $displayValue = $this->getDisplayValue($value, 'screen' === $media && $isEntryPage);
+
+        return 'html' === $format ? esc_html($displayValue) : $displayValue;
+    }
+
+    /**
+     * {all_fields:value} gives the saved value, as for the choice fields of Gravity Forms.
+     *
+     * @param string|array $value
+     * @param array        $entry
+     * @param bool         $use_text
+     * @param string       $format
+     */
+    public function get_value_all_fields_merge_tag($value, $entry, $use_text, $format): string
+    {
+        if ($use_text) {
+            return parent::get_value_all_fields_merge_tag($value, $entry, $use_text, $format);
+        }
+
+        return 'html' === $format ? esc_html((string) $value) : (string) $value;
+    }
+
+    /**
+     * The 'value' modifier gives the saved value.
+     *
+     * @param string|array $value
+     * @param string       $input_id
+     * @param array        $entry
+     * @param array        $form
+     * @param string       $modifier
+     * @param string|array $raw_value
+     * @param bool         $url_encode
+     * @param bool         $esc_html
+     * @param string       $format
+     * @param bool         $nl2br
+     */
+    public function get_value_merge_tag(
+        $value,
+        $input_id,
+        $entry,
+        $form,
+        $modifier,
+        $raw_value,
+        $url_encode,
+        $esc_html,
+        $format,
+        $nl2br
+    ): string {
+        $shouldUseSavedValue = in_array('value', $this->get_modifiers(), true);
+
+        return GFCommon::format_variable_value(
+            $shouldUseSavedValue ? (string) $raw_value : $this->getDisplayValue($raw_value, false),
+            $url_encode,
+            $esc_html || 'html' === $format,
+            $format,
+            $nl2br,
+        );
+    }
+
+    /**
+     * Used for the CSV export and the values sent to other add-ons.
+     * Add-ons get a blank value, as some of them read any text, even 'No', as true.
+     *
+     * @param string|array $value
+     * @param array        $entry
+     * @param string|int   $input_id
+     * @param bool         $use_text
+     * @param bool         $is_csv
+     */
+    protected function format_value_export(
+        $value,
+        $entry,
+        $input_id = '',
+        $use_text = false,
+        $is_csv = false
+    ): string {
+        return $this->getDisplayValue($value, $is_csv);
+    }
+
+    public function get_filter_operators(): array
+    {
+        return ['is', 'isnot'];
+    }
+
+    /**
+     * Entries, drafts, links and cached pages from before 2.0.0 have the value 'Yes'.
+     *
+     * @param string|array|null $value
+     */
+    private function isTicked($value): bool
+    {
+        return 'Yes' === $value || ! empty($this->get_selected_choice($value));
+    }
+
+    /**
+     * @param string|array|null $value
+     */
+    private function getDisplayValue($value, bool $shouldShowNo): string
+    {
+        $displayValue = $this->get_selected_choice_output($value, '', true);
+
+        return '' === $displayValue && $shouldShowNo ? __('No', 'itineris-gf-giftaid-field') : $displayValue;
     }
 
     private function getCheckboxLabel(): string

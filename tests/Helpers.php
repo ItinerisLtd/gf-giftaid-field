@@ -8,6 +8,7 @@ use Dom\Element;
 use Dom\HTMLDocument;
 use GF_Entry_List_Table;
 use GFAPI;
+use GFCommon;
 use GFEntryDetail;
 use GFExport;
 use GFFormDisplay;
@@ -36,7 +37,7 @@ const GIFT_AID_FIELD_ID = 2;
 /**
  * What a new entry stores when the donor ticks the checkbox.
  */
-const ACCEPTED_VALUE = 'Yes';
+const ACCEPTED_VALUE = '1';
 
 /**
  * What entries already on live sites store for a donor who accepted.
@@ -195,15 +196,19 @@ function descriptionsOf(HTMLDocument $document, Element $input): array
 /**
  * Submits the form as a browser would, with the name and value of the rendered checkbox when it is ticked.
  *
+ * @param ?string $tickedValue The value to send instead, as a page cached before an upgrade would.
+ *
  * @return array<string, mixed>
  */
-function submitDonation(int $formId, bool $isTicked): array
+function submitDonation(int $formId, bool $isTicked, ?string $tickedValue = null): array
 {
     $donationFieldId = DONATION_FIELD_ID;
     $checkbox = giftAidCheckbox(renderForm($formId));
     $values = array_merge(
         ["input_{$donationFieldId}" => '20'],
-        $isTicked ? [(string) $checkbox->getAttribute('name') => (string) $checkbox->getAttribute('value')] : [],
+        $isTicked
+            ? [(string) $checkbox->getAttribute('name') => $tickedValue ?? (string) $checkbox->getAttribute('value')]
+            : [],
     );
     $result = GFAPI::submit_form($formId, $values);
 
@@ -242,15 +247,32 @@ function entryListValue(int $formId): string
 /**
  * Reads the entry view as a list of cells, in which each field label is followed by its value.
  *
- * @param array<string, mixed> $entry
+ * @param array<string, mixed>  $entry
+ * @param array<string, string> $query The page to show the entry on.
  *
  * @return array<int, string>
  */
-function entryViewCells(int $formId, array $entry): array
-{
+function entryViewCells(
+    int $formId,
+    array $entry,
+    array $query = ['page' => 'gf_entries', 'view' => 'entry'],
+): array {
+    $_GET = $query;
     $document = captureHtml(static fn () => GFEntryDetail::lead_detail_grid(GFAPI::get_form($formId), $entry));
 
     return array_map(textOf(...), [...$document->querySelectorAll('tbody td')]);
+}
+
+/**
+ * Replaces the merge tags in a text, as a notification in the given format does.
+ *
+ * @param array<string, mixed> $entry
+ */
+function replaceMergeTags(string $text, int $formId, array $entry, string $format = 'html'): string
+{
+    $isUrl = 'url' === $format;
+
+    return GFCommon::replace_variables($text, GFAPI::get_form($formId), $entry, $isUrl, false, false, $format);
 }
 
 /**

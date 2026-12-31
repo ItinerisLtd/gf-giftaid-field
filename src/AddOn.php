@@ -6,6 +6,10 @@ namespace Itineris\GfGiftaidField;
 
 use GF_Fields;
 use GFAddOn;
+use GFAPI;
+use GFFormsModel;
+
+use function version_compare;
 
 class AddOn extends GFAddOn
 {
@@ -47,6 +51,36 @@ class AddOn extends GFAddOn
         if ($this->is_gravityforms_supported() && class_exists('GF_Field')) {
             GF_Fields::register(new GiftAidField());
         }
+    }
+
+    /**
+     * Changes the saved value of existing entries from 'Yes' to 1, on versions below 2.0.0.
+     *
+     * @param string|false $previous_version
+     */
+    public function upgrade($previous_version): void
+    {
+        if (version_compare((string) $previous_version, '2.0.0', '>=')) {
+            return;
+        }
+
+        /** @var \wpdb $wpdb */
+        $wpdb = $GLOBALS['wpdb'];
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+        foreach (GFAPI::get_forms(null, null) as $form) {
+            foreach (GFAPI::get_fields_by_type($form, ['gift_aid']) as $field) {
+                $result = $wpdb->update(
+                    GFFormsModel::get_entry_meta_table_name(),
+                    ['meta_value' => '1'],
+                    ['form_id' => $form['id'], 'meta_key' => (string) $field->id, 'meta_value' => 'Yes'],
+                );
+                if (false === $result) {
+                    $this->log_error("Could not update the entries of form {$form['id']}, field {$field->id}.");
+                }
+            }
+        }
+        // phpcs:enable
     }
 
     public function scripts(): array
